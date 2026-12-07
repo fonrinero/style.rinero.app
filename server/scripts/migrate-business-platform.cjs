@@ -1,0 +1,5 @@
+'use strict';
+// Run from the project root: node --env-file=.env server/scripts/migrate-business-platform.cjs
+const fs=require('node:fs');const path=require('node:path');const mysql=require('mysql2/promise');
+(async()=>{let c;try{c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD||'',database:process.env.DB_NAME,multipleStatements:true});const added=await require('../database/repair-business-schema.cjs').repairBusinessSchema(c);for(const column of added)console.log('Added missing column:',column);
+for(const migration of ['007_business_platform.sql','008_business_images.sql','009_account_security.sql'])await c.query(fs.readFileSync(path.join(__dirname,'../database/migrations',migration),'utf8'));console.log('Business platform migration completed. Existing tables and records were preserved.');}finally{await c?.end()}})().catch(e=>{console.error('Migration failed:',e.code||'DATABASE_ERROR');process.exitCode=1});

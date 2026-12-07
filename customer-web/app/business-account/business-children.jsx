@@ -1,0 +1,13 @@
+'use client';
+import { useEffect,useState } from 'react';
+import { customerApi } from '../ui/customer-api';
+import { useLocale } from '../ui/language-provider';
+export default function BusinessChildren({businesses}){
+  const {t}=useLocale(),owned=businesses.filter(shop=>['owner','manager'].includes(shop.access_role));
+  const [id,setId]=useState(owned[0]?.id||''),[policy,setPolicy]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
+  useEffect(()=>{if(owned.length&&!owned.some(shop=>shop.id===id))setId(owned[0].id)},[businesses,id]);
+  useEffect(()=>{let active=true;setPolicy(null);setError('');setSaved(false);if(id)customerApi(`businesses/${id}/children`).then(data=>{if(active)setPolicy(data)}).catch(error=>{if(active)setError(error.message)});return()=>{active=false}},[id]);
+  if(!owned.length)return null;
+  async function save(event){event.preventDefault();setBusy(true);setError('');setSaved(false);try{await customerApi(`businesses/${id}/children`,{accepts_children:Boolean(policy.accepts_children),minimum_child_age:policy.minimum_child_age===''||policy.minimum_child_age==null?null:Number(policy.minimum_child_age),services:policy.services.map(service=>({id:service.id,children_allowed:Boolean(service.children_allowed)}))},'PUT');setSaved(true)}catch(error){setError(error.message)}finally{setBusy(false)}}
+  return <section className="account-panel business-children"><h2>{t('Children’s appointments')}</h2><p>{t('Set your shop’s child age policy. Choose which services welcome children in Services.')}</p>{owned.length>1&&<label>{t('Your business')}<select disabled={busy} value={id} onChange={event=>setId(event.target.value)}>{owned.map(shop=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>}{!policy&&!error&&<p role="status">{t('Loading children’s services…')}</p>}{policy&&<form onSubmit={save}><label className="policy-check"><input type="checkbox" disabled={busy} checked={Boolean(policy.accepts_children)} onChange={event=>{setPolicy({...policy,accepts_children:event.target.checked});setSaved(false)}}/>{t('My shop accepts children')}</label><label>{t('Minimum child age (optional)')}<input type="number" disabled={busy} min="0" max="17" value={policy.minimum_child_age??''} onChange={event=>{setPolicy({...policy,minimum_child_age:event.target.value});setSaved(false)}}/></label><p>{t('The Kids choice in Services and this shop age policy both apply to children’s bookings.')}</p><button className="button button-orange" disabled={busy}>{t(busy?'Saving…':'Save children’s services')}</button>{saved&&<p role="status">{t('Children’s services saved.')}</p>}</form>}{error&&<p role="alert">{t(error)}</p>}</section>;
+}

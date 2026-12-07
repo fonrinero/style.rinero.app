@@ -1,3 +1,4 @@
+import { FavouritesProvider, FavouriteNotice } from './ui/favourites';
 import './globals.css';
 import { LanguageProvider } from './ui/language-provider';
 import SiteHeader from './ui/site-header';
@@ -14,5 +15,5 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default function RootLayout({ children }) {
-  return <html lang="en" data-theme="dark"><body><LanguageProvider><SiteHeader/>{children}</LanguageProvider></body></html>;
+  return <html lang="en" data-theme="dark"><body><LanguageProvider><FavouritesProvider><SiteHeader/>{children}<FavouriteNotice /></FavouritesProvider></LanguageProvider></body></html>;
 }

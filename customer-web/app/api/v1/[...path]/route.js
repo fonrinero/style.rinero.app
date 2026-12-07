@@ -5,11 +5,11 @@ export const dynamic = 'force-dynamic';
 
 const API_ORIGIN = process.env.STYLE_API_BASE_URL || 'http://127.0.0.1:3200';
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
-const MAX_BODY_BYTES = 32 * 1024;
+const MAX_BODY_BYTES = 512 * 1024;
 
-async function limitedBody(request) {
+async function limitedBody(request, maximum = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get('content-length') || 0);
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw Object.assign(new Error('Request body is too large.'), { status: 413 });
+  if (Number.isFinite(declared) && declared > maximum) throw Object.assign(new Error('Request body is too large.'), { status: 413 });
   if (!request.body) return undefined;
   const reader = request.body.getReader();
   const chunks = [];
@@ -18,7 +18,7 @@ async function limitedBody(request) {
     const { done, value } = await reader.read();
     if (done) break;
     length += value.byteLength;
-    if (length > MAX_BODY_BYTES) {
+    if (length > maximum) {
       await reader.cancel();
       throw Object.assign(new Error('Request body is too large.'), { status: 413 });
     }
@@ -36,21 +36,22 @@ async function proxy(request, context) {
   const safePath = path.map((part) => encodeURIComponent(part)).join('/');
   const target = new URL(`/api/v1/${safePath}${new URL(request.url).search}`, API_ORIGIN);
   const headers = new Headers();
-  for (const name of ['accept', 'authorization', 'content-type', 'cookie', 'origin', 'user-agent', 'x-style-client']) {
+  for (const name of ['accept', 'accept-language', 'authorization', 'content-type', 'cookie', 'origin', 'user-agent', 'x-style-client', 'stripe-signature']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
   try {
-    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await limitedBody(request);
+    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await limitedBody(request, /^manage\/businesses\/[0-9a-f-]{36}\/media\/(logo|cover|staff)$/i.test(safePath) ? 5 * 1024 * 1024 : MAX_BODY_BYTES);
     const upstream = await fetch(target, {
       method: request.method,
       headers,
       body,
       cache: 'no-store',
-      redirect: 'manual'
+      redirect: 'manual',
+      signal: AbortSignal.timeout(25000)
     });
     const responseHeaders = new Headers();
-    for (const name of ['content-type', 'cache-control', 'x-content-type-options', 'referrer-policy']) {
+    for (const name of ['content-type', 'content-disposition', 'content-language', 'cache-control', 'x-content-type-options', 'referrer-policy']) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }

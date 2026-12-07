@@ -1,0 +1,13 @@
+'use client';
+import { useEffect,useState } from 'react';
+import { customerApi } from '../ui/customer-api';
+import { T,useLocale } from '../ui/language-provider';
+export default function BusinessBookings({businesses}){
+  const {language}=useLocale();const owned=businesses.filter(b=>b.access_role==='owner');const [businessId,setBusinessId]=useState(owned[0]?.id||''),[bookings,setBookings]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState('');
+  useEffect(()=>{if(owned.length&&!owned.some(shop=>shop.id===businessId))setBusinessId(owned[0].id)},[businesses,businessId]);
+  async function load(id){setError('');try{const data=await customerApi(`businesses/${id}/bookings`);setBookings(data.bookings)}catch(error){setError(error.message)}}
+  useEffect(()=>{if(businessId)load(businessId)},[businessId]);
+  if(!owned.length)return null;
+  async function update(booking,status){setBusy(booking.id);try{await customerApi(`businesses/${businessId}/bookings/${booking.id}/status`,{status},'PATCH');await load(businessId)}catch(error){setError(error.message)}finally{setBusy('')}}
+  return <section className="account-panel business-appointments"><h2><T>Your appointments</T></h2><p><T>Mark past visits as completed so customers can leave a verified review.</T></p>{owned.length>1&&<label><T>Your business</T><select value={businessId} onChange={event=>{setBusinessId(event.target.value);setBookings(null)}}>{owned.map(business=><option key={business.id} value={business.id}>{business.name}</option>)}</select></label>}{error&&<p role="alert"><T text={error}/></p>}{error?null:!bookings?<p role="status"><T>Loading appointments…</T></p>:!bookings.length?<p><T>No appointments yet.</T></p>:bookings.map(booking=>{const past=new Date(`${String(booking.ends_at).replace(' ','T').replace(/Z?$/,'Z')}`).getTime()<=Date.now();return <article className="business-booking" key={booking.id}><div><b>{booking.service_name}</b><p>{new Date(`${String(booking.starts_at).replace(' ','T').replace(/Z?$/,'Z')}`).toLocaleString(language,{timeZone:booking.timezone,dateStyle:'medium',timeStyle:'short'})} · {booking.professional_name}</p><small>{booking.public_code} · <T text={booking.booking_status.replaceAll('_',' ')}/></small></div>{past&&booking.booking_status==='confirmed'&&booking.payment_status==='not_required'&&<div className="appointment-tool-buttons"><button className="button button-outline" disabled={Boolean(busy)} onClick={()=>update(booking,'completed')}><T>Mark completed</T></button><button className="account-switch" disabled={Boolean(busy)} onClick={()=>update(booking,'no_show')}><T>Did not attend</T></button></div>}</article>})}</section>;
+}

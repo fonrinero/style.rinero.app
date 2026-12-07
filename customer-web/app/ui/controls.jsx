@@ -12,8 +12,7 @@ export default function Controls() {
   }, []);
   function changeLanguage(event) {
     const next = event.target.value;
-    setLanguage(next); localStorage.setItem('style-language', next);
-    document.documentElement.lang = next;
+    setLanguage(next);
   }
   function toggleTheme() {
     const next = !light; setLight(next); localStorage.setItem('style-theme', next ? 'light' : 'dark'); document.documentElement.dataset.theme = next ? 'light' : 'dark';

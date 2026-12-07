@@ -7,3 +7,6 @@ npm-debug.log*
 uploads/
 
 .DS_Store
+
+# Persistent server-side business images; never include in release packages.
+var/business-images/

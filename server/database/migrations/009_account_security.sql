@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS account_recovery_tokens (
+ id CHAR(36) PRIMARY KEY,user_id CHAR(36) NOT NULL,token_hash BINARY(32) NOT NULL UNIQUE,
+ expires_at DATETIME NOT NULL,consumed_at DATETIME NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS credential_grants (
+ token_hash BINARY(32) PRIMARY KEY,user_id CHAR(36) NOT NULL,session_hash BINARY(32) NOT NULL,
+ expires_at DATETIME NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS credential_challenges (
+ id CHAR(36) PRIMARY KEY,user_id CHAR(36) NOT NULL,session_hash BINARY(32) NOT NULL,
+ challenge_hash BINARY(32) NOT NULL UNIQUE,purpose ENUM('verify','add') NOT NULL,expires_at DATETIME NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

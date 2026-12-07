@@ -5,12 +5,12 @@ function contentSecurityPolicy(nonce, pathname) {
   const evalPolicy = needsEval ? " 'unsafe-eval'" : '';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://maps.googleapis.com https://maps.gstatic.com${evalPolicy}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://maps.googleapis.com https://maps.gstatic.com https://challenges.cloudflare.com${evalPolicy}`,
     `style-src 'self' 'nonce-${nonce}' https://fonts.googleapis.com`,
     "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://google.com https://*.google.com https://*.googleusercontent.com",
-    "frame-src https://*.google.com",
+    "connect-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://google.com https://*.google.com https://*.googleusercontent.com https://challenges.cloudflare.com",
+    "frame-src https://*.google.com https://challenges.cloudflare.com",
     'worker-src blob:',
     "base-uri 'self'",
     "form-action 'self'",

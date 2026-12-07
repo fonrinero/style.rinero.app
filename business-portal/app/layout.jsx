@@ -1,4 +1,5 @@
 import './portal.css';
+import { LanguageProvider } from './language-provider';
 
 export const metadata = {
   title: 'Business portal | Style by Rinero',
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><LanguageProvider>{children}</LanguageProvider></body></html>;
 }
