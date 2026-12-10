@@ -65,6 +65,7 @@ export default function ShopMap({
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('roadmap');
+  const [theme, setTheme] = useState('dark');
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const locations = useMemo(() => shops.map(shop => ({
     shop,
@@ -92,7 +93,7 @@ export default function ShopMap({
         zoom: locations.length === 1 ? 14 : 11,
         // A dark street map keeps the shops readable; satellite stays one tap away.
         mapTypeId: 'roadmap',
-        colorScheme: ColorScheme?.DARK || 'DARK',
+        colorScheme: theme === 'light' ? (ColorScheme?.LIGHT || 'LIGHT') : (ColorScheme?.DARK || 'DARK'),
         disableDefaultUI: true,
         zoomControl: true,
         gestureHandling: 'cooperative',
@@ -130,7 +131,13 @@ export default function ShopMap({
       mapRef.current = null;
       markers.forEach(marker => {marker.map=null;});
     };
-  }, [apiKey, locations]);
+  }, [apiKey, locations, theme]);
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme || 'dark');
+    const change = event => setTheme(event.detail?.theme || 'dark');
+    window.addEventListener('style-theme-change', change);
+    return () => window.removeEventListener('style-theme-change', change);
+  }, []);
   useEffect(() => {
     mapRef.current?.setMapTypeId?.(view);
   }, [view]);
