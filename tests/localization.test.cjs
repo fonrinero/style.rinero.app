@@ -59,7 +59,7 @@ test('verification emails use the requested language without contacting SMTP', a
     const message = captured.at(-1);
     assert.equal(message.to, 'person@example.invalid');
     assert.equal(message.subject, translate(language, 'Verify your Style by Rinero email'));
-    assert.ok(message.text.includes(`?lang=${language}#token=test-token`));
+    assert.ok(message.text.includes(`?lang=${language}&flow=customer#token=test-token`));
     assert.ok(message.html.includes(`<html lang="${language}">`));
     assert.ok(message.text.includes('123456'));
     assert.ok(!message.text.includes('{minutes}'));

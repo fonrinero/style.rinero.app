@@ -2,7 +2,7 @@
 module.exports=({pool,send,requireUser,assertSameOrigin,bodyJson})=>async(req,res,url)=>{
   const match=url.pathname.match(/^\/api\/v1\/businesses\/([0-9a-f-]{36})\/children$/i);if(!match)return null;
   if(!['GET','PUT'].includes(req.method))return send(res,405,{error:'Method not allowed.'});
-  const user=await requireUser(req,res,['business_owner','staff','admin']);if(!user)return;
+  const user=await requireUser(req,res,['customer','business_owner','staff','admin']);if(!user)return;
   if(req.method==='PUT')assertSameOrigin(req);
   const connection=await pool.getConnection();
   try{

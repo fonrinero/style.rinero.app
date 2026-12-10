@@ -16,6 +16,7 @@ function validateWeek(input){
 }
 function loadWeek(rules,professional,location){return days.map((name,weekday)=>{const saved=rules.find(r=>r.professional_id===professional&&r.location_id===location&&Number(r.weekday)===weekday&&Number(r.active)===1);return {weekday,active:!!saved,start_time:saved?.start_time?.slice(0,5)||'09:00',end_time:saved?.end_time?.slice(0,5)||'17:00',break_start:saved?.break_start?.slice(0,5)||'',break_end:saved?.break_end?.slice(0,5)||''}})}
 function copyDay(week,index){const source=week[index];return week.map(day=>({...source,weekday:day.weekday}))}
+function copyWorkingTimes(week,index){const source=week[index];return week.map(day=>day.active?{...day,start_time:source.start_time,end_time:source.end_time,break_start:source.break_start,break_end:source.break_end}:day)}
 function localInstant(value,timezone){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)||!validTime(value.slice(11)))throw new Error('Choose a valid date and time.');
  const target=Date.parse(value+':00Z');if(!Number.isFinite(target)||new Date(target).toISOString().slice(0,16)!==value)throw new Error('Choose a valid date and time.');
@@ -25,4 +26,4 @@ function localInstant(value,timezone){
  if(wall(guess)!==value)throw new Error('That local time does not exist because the clocks change. Choose another time.');
  return new Date(guess);
 }
-module.exports={days,validateWeek,loadWeek,copyDay,localInstant};
+module.exports={days,validateWeek,loadWeek,copyDay,copyWorkingTimes,localInstant};

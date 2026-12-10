@@ -1,5 +1,6 @@
 import { FavouritesProvider, FavouriteNotice } from './ui/favourites';
 import './globals.css';
+import './experience.css';
 import { LanguageProvider } from './ui/language-provider';
 import SiteHeader from './ui/site-header';
 

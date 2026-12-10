@@ -4,6 +4,9 @@ import { T, useLocale } from '../ui/language-provider';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { customerApi as api } from '../ui/customer-api';
 import WeeklyHours from './weekly-hours';
+import SetupProgress from './setup-progress';
+import AppointmentCalendar from './appointment-calendar';
+import { calendarWeek, shiftDate, localDate, instant } from './calendar-dates.cjs';
 import ImageUpload from './image-upload';
 import LocationPicker from './location-picker';
 import ManageIcon from './manage-icon';
@@ -58,17 +61,19 @@ function Editor({
   fields,
   initial = {},
   onSave,
+  onContinue,
+  retainCreated = false,
   children
 }) {
   const [value, setValue] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [saved, setSaved] = useState(false);
+  const [recordId,setRecordId]=useState(initial.id||'');
   const baseline=useRef(JSON.stringify(initial));
   useEffect(() => {
     baseline.current=JSON.stringify(initial);
     setValue(initial);
-    setSaved(false);
   }, [JSON.stringify(initial)]);
   const dirty=JSON.stringify(value)!==baseline.current;
   useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
@@ -78,15 +83,17 @@ function Editor({
     setSaved(false);
     setBusy(true);
     try {
-      await onSave(value);
-      baseline.current=JSON.stringify(value);
+      const result=await onSave(recordId?{...value,id:recordId}:value);
+      const next=retainCreated&&result?.id?{...value,id:result.id}:value;
+      if(retainCreated&&result?.id)setRecordId(result.id);
+      setValue(next);baseline.current=JSON.stringify(next);
       setSaved(true);
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
-  }}><h3><T text={title}/></h3><fieldset disabled={busy}><Fields fields={fields} value={value} setValue={v=>{setValue(v);setSaved(false)}} />{children?.(value,v=>{setValue(v);setSaved(false)})}</fieldset>{error && <p role="alert" className="account-alert error"><T text={error}/></p>}{saved && <p role="status"><T text={"Saved."} /></p>}<button className="button button-orange" disabled={busy}><T text={busy ? 'Saving…' : 'Save changes'} /></button></form>;
+  }}><h3><T text={retainCreated&&recordId?({'Add service':'Edit service','Add location':'Edit location','Add professional':'Edit professional','Add job or chair rental':'Edit listing'}[title]||title):title}/></h3><fieldset disabled={busy}><Fields fields={fields} value={value} setValue={v=>{setValue(v);setSaved(false)}} />{children?.(value,v=>{setValue(v);setSaved(false)})}</fieldset>{error && <p role="alert" className="account-alert error"><T text={error}/></p>}{saved && <p role="status"><T text={"Saved."} /></p>}<button className="button button-orange" disabled={busy}><T text={busy ? 'Saving…' : 'Save changes'} /></button>{retainCreated&&recordId&&!initial.id&&<button type="button" className="button button-outline" onClick={()=>{if(dirty&&!window.confirm('Discard unsaved changes?'))return;setRecordId('');setValue(initial);baseline.current=JSON.stringify(initial);setSaved(false);}}><T>Add another</T></button>}{saved && !dirty && onContinue && <button type="button" className="button button-outline" onClick={onContinue}><T>Continue to the next step</T></button>}</form>;
 }
 function Rows({
   items,
@@ -101,7 +108,7 @@ export default function BusinessDashboard({
 }) {
   const [id, setId] = useState(businesses[0]?.id || ''),
     [data, setData] = useState(null),
-    [tab, setTab] = useState(businesses[0]?.access_role==='staff'?'Calendar':'Overview'),
+    [tab, setTab] = useState(businesses[0]?.access_role==='staff'||businesses[0]?.status==='active'?'Calendar':'Overview'),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [editing, setEditing] = useState(null),
@@ -112,8 +119,13 @@ export default function BusinessDashboard({
     from: new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10),
     to: new Date(Date.now() + 31 * 86400000).toISOString().slice(0, 10)
   });
-  const [calendarView, setCalendarView] = useState('week'),
-    [professionalFilter, setProfessionalFilter] = useState('');
+  const [calendarDate, setCalendarDate] = useState(() => localDate(new Date(), 'Europe/Dublin'));
+  useEffect(()=>{if(data?.business&&data.locations?.length)setCalendarDate(localDate(new Date(),data.locations[0].timezone||'Europe/Dublin'));},[data?.business?.id]);
+  const calendarDays = calendarWeek(calendarDate);
+  const queryRange = tab === 'Calendar' ? {from: shiftDate(calendarDays[0], -1), to: shiftDate(calendarDays[6], 1)} : range;
+  const panelRef = useRef(null);
+  useEffect(()=>{if(data&&tab!=='Overview'){panelRef.current?.scrollIntoView?.({block:'start'});panelRef.current?.focus?.({preventScroll:true});}},[tab,Boolean(data)]);
+  useEffect(()=>{window.dispatchEvent(new CustomEvent('rinero-workspace',{detail:data?.business?{role:data.business.access_role,tab,businessId:id}:null}));return()=>window.dispatchEvent(new CustomEvent('rinero-workspace',{detail:null}));},[data?.business?.access_role,tab,id]);
   const dirtyHours = useRef(false);
   const hoursChanged = useCallback(value => { dirtyHours.current = value; }, []);
   function selectTab(next) {
@@ -123,7 +135,7 @@ export default function BusinessDashboard({
     setTab(next);
   }
   const base = `manage/businesses/${id}`;
-  const requestKey = panelKey(id, tab, range.from, range.to);
+  const requestKey = panelKey(id, tab, queryRange.from, queryRange.to);
   const latestRequest = useRef(requestKey);
   latestRequest.current = requestKey;
   const latestBusiness = useRef(id);
@@ -140,6 +152,7 @@ export default function BusinessDashboard({
   }, [businesses, id]);
   useEffect(() => {
     const requested = new URLSearchParams(location.search).get('tab');
+    const requestedBusiness=new URLSearchParams(location.search).get('business_id');if(businesses.some(b=>b.id===requestedBusiness))setId(requestedBusiness);
     if (new URLSearchParams(location.search).has('redeem')) setTab('Loyalty');
     if (requested) {
       const target = tabs.find(t => t.toLowerCase() === requested.toLowerCase());
@@ -168,8 +181,8 @@ export default function BusinessDashboard({
   async function loadExtra() {
     let route;
     const qs = new URLSearchParams({
-      from: `${range.from}T00:00:00Z`,
-      to: `${range.to}T23:59:59Z`
+      from: `${queryRange.from}T00:00:00Z`,
+      to: `${queryRange.to}T23:59:59Z`
     });
     if (tab === 'Calendar') route = `bookings?${qs}`;
     if (tab === 'Reports' || tab === 'Overview') route = `reports?${qs}`;
@@ -198,15 +211,13 @@ export default function BusinessDashboard({
     return () => {
       active = false;
     };
-  }, [tab, id, range.from, range.to]);
+  }, [tab, id, queryRange.from, queryRange.to]);
   async function act(route, payload, method = 'POST') {
     setActionError('');
     setMessage('');
     const result = await api(`${base}/${route}`, payload, method);
-    await refresh();
-    const detail = await loadExtra();
-    setExtra(detail);
     if (latestRequest.current === requestKey) setMessage('Saved successfully.');
+    try{await refresh();const detail=await loadExtra();setExtra(detail);}catch{if(latestRequest.current===requestKey)setActionError('Saved, but the latest data could not be loaded. Retry loading this section.');}
     return result;
   }
   useEffect(()=>{
@@ -255,27 +266,29 @@ export default function BusinessDashboard({
       copy.allow_women = Boolean(copy.allow_women ?? copy.audience !== 'men');
       copy.children_allowed = Boolean(copy.children_allowed);
     }
-    return act(`${section}${editing?.id ? '/' + editing.id : ''}`, copy, editing?.id ? 'PUT' : 'POST');
+    const record=value.id||editing?.id;return act(`${section}${record ? '/' + record : ''}`, copy, record ? 'PUT' : 'POST');
   };
   const availableTabs=tabs.filter(t=>(canEdit || ['Calendar','Loyalty'].includes(t)) && (t!=='Payments'||isOwner));
   const primaryTabs=availableTabs.filter(t=>(!canEdit ? ['Calendar','Loyalty'] : business.status==='active' ? ['Overview','Calendar','Customers','Loyalty','Reports'] : ['Overview','Profile','Locations','Services','Team','Hours']).includes(t));
   const secondaryTabs=availableTabs.filter(t=>!primaryTabs.includes(t));
   if (!canEdit && !['Calendar','Loyalty'].includes(tab)) return <section className="account-panel"><h2>{business.name}</h2><p><T text={"Your staff account can view appointments, validate visits and redeem rewards."} /></p><button className="button button-orange" onClick={() => setTab('Calendar')}><T text={"Open calendar"} /></button><button className="button button-outline" onClick={()=>setTab('Loyalty')}><T text={"Validate visits and rewards"} /></button></section>;
   return <section className="business-workspace">
-  <div className="manage-heading"><div><span className="eyebrow"><T text={"BUSINESS WORKSPACE"} /></span><h2>{business.name}</h2><p><T text={business.status === 'pending' ? (setupComplete ? 'Your setup is complete. The administrator will review your business before it appears publicly.' : 'Complete the missing steps below. Your business stays private until administrator approval.') : status}/></p>{preferences.review?.reason && <p>{preferences.review.reason}</p>}</div>{businesses.length > 1 ? <label><T text={"Your business"} /><select value={id} onChange={e => { if (!(dirtyHours.current || document.querySelector('.business-workspace form[data-dirty="true"]')) || window.confirm('Discard unsaved changes?')) {dirtyHours.current=false;setId(e.target.value);} }}>{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <span className="business-state"><T text={status}/></span>}</div>
+  <div className="manage-heading"><div><span className="eyebrow"><T text={"BUSINESS WORKSPACE"} /></span><h2>{business.name}</h2><p><T text={business.status === 'pending' ? (setupComplete ? 'Your setup is complete. The administrator will review your business before it appears publicly.' : 'Complete the missing steps below. Your business stays private until administrator approval.') : status}/></p>{business.status==='active' && preferences.review?.reason && <p>{preferences.review.reason}</p>}</div>{businesses.length > 1 ? <label><T text={"Your business"} /><select value={id} onChange={e => { if (!(dirtyHours.current || document.querySelector('.business-workspace form[data-dirty="true"]')) || window.confirm('Discard unsaved changes?')) {dirtyHours.current=false;setId(e.target.value);} }}>{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <span className="business-state"><T text={status}/></span>}</div>
+  {canEdit && (business.status!=='active'||!setupComplete) && <SetupProgress checklist={checklist} onOpen={selectTab} status={business.status} reason={preferences.review?.reason} decision={preferences.review?.decision}/>}
+  {canEdit && data.notifications.length>0 && tab!=='Overview' && <p className="account-alert" role="status"><T>You have account updates.</T> <button type="button" className="account-switch" onClick={()=>selectTab('Overview')}><T>View updates</T></button></p>}
   <nav className="manage-tabs" aria-label="Business management">{primaryTabs.map(t => <button type="button" key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => selectTab(t)}><ManageIcon name={t} /><span><T text={{
             Hours: 'Working hours',
             Workstations: 'Chairs & rooms',
             Children: 'Kids services'
           }[t] || t}/></span></button>)}</nav>
-  {secondaryTabs.length>0 && <details className="workspace-secondary" open={secondaryTabs.includes(tab)}><summary><T text={business.status==='active'?'Business setup and more tools':'More business tools'}/></summary><nav className="manage-tabs" aria-label="More business tools">{secondaryTabs.map(t=> <button type="button" key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => selectTab(t)}><ManageIcon name={t} /><span><T text={{
+  {secondaryTabs.length>0 && <details id="business-more" className="workspace-secondary" open={secondaryTabs.includes(tab)}><summary><T text={business.status==='active'?'Business setup and more tools':'More business tools'}/></summary><nav className="manage-tabs" aria-label="More business tools">{secondaryTabs.map(t=> <button type="button" key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => selectTab(t)}><ManageIcon name={t} /><span><T text={{
             Hours: 'Working hours',
             Workstations: 'Chairs & rooms',
             Children: 'Kids services'
           }[t] || t}/></span></button>)}</nav></details>}
-  {actionError && <p className="account-alert error" role="alert"><T text={actionError}/></p>}{message && <p className="account-alert success" role="status"><T text={message}/></p>}
-  <PanelBoundary key={requestKey}><PanelContent render={() => <>
-  {['Reports', 'Calendar'].includes(tab) && <div className="manage-range"><label><T text={"From"} /><input type="date" value={range.from} onChange={e => setRange({
+  {actionError && <div className="account-alert error" role="alert"><T text={actionError}/><button type="button" className="button button-outline" onClick={async()=>{try{await refresh();setExtra(await loadExtra());setActionError('');}catch(e){setActionError(e.message)}}}><T>Retry loading section</T></button></div>}{message && <p className="account-alert success" role="status"><T text={message}/></p>}
+  {tab==='Services' && services.some(s=>s.children_allowed) && !business.accepts_children && <p className="account-alert error" role="status"><T>Your kids services are not bookable yet. Enable your shop’s child policy in Kids services.</T> <button className="account-switch" onClick={()=>selectTab('Children')}><T>Open child policy</T></button></p>}<PanelBoundary key={`${id}:${tab}`}><PanelContent render={() => <div className="workspace-panel" ref={panelRef} tabIndex={-1}>
+  {tab === 'Reports' && <div className="manage-range"><label><T text={"From"} /><input type="date" value={range.from} onChange={e => setRange({
               ...range,
               from: e.target.value
             })} /></label><label><T text={"To"} /><input type="date" value={range.to} onChange={e => setRange({
@@ -283,13 +296,8 @@ export default function BusinessDashboard({
               to: e.target.value
             })} /></label></div>}
   {busy && <p role="status"><T text={"Loading "} />{tab.toLowerCase()}…</p>}
-  {tab === 'Overview' && <><h3><T text={business.status === 'active' ? 'Your business at a glance' : setupComplete ? 'Ready for administrator review' : 'Complete your business setup'} /></h3>{business.status === 'active' && <div className="appointment-tool-buttons"><button className="button button-orange" onClick={()=>{const today=new Date().toLocaleDateString('en-CA',{timeZone:locations[0]?.timezone || 'Europe/Dublin'});setRange({from:today,to:today});selectTab('Calendar')}}><T text={"Today’s appointments"} /></button><button className="button button-outline" onClick={()=>selectTab('Loyalty')}><T text={"Validate visits and rewards"} /></button></div>}<div className="manage-checklist">{Object.entries(checklist).map(([key, done]) => <button key={key} type="button" onClick={() => setTab({
-              location: 'Locations',
-              services: 'Services',
-              team: 'Team',
-              schedule: 'Hours', assignments: 'Team', bookable: 'Hours'
-            }[key])}><T text={done ? '✓' : '○'} /> <T text={({schedule:'Working hours',assignments:'Assigned services',bookable:'Staff ready for bookings'})[key] || key[0].toUpperCase() + key.slice(1)}/></button>)}</div>{extra && <><div className="manage-metrics">{[['Appointments in selected period', extra.appointments], ['Completed visits', extra.completed], ['Cancelled', extra.cancelled], ['No-shows', extra.no_shows], ['Recorded onsite payments', money(extra.recorded_onsite_cents)], ['Validated loyalty visits', extra.validated_visits]].map(([label, value]) => <article key={label}><span><T text={label}/></span><b>{value}</b></article>)}</div><p><T text={"Overview period: "} />{range.from}<T text={" to "} />{range.to}<T text={". Booking values are not proof of money received."} /></p></>}<h3><T text={"Account updates"} /></h3>{data.notifications.length ? data.notifications.map(n => <article className="manage-note" key={n.id}><b>{n.title}</b><p>{n.message}</p></article>) : <p><T text={"No new updates."} /></p>}</>}
-  {tab === 'Profile' && <Editor title="Business profile" initial={business} fields={[["name", "Business name"], ["category", "Business type"], ["description", "Description", "textarea"], ["logo_url", "Business logo", "image", {
+  {tab === 'Overview' && <><h3><T text={business.status === 'active' ? 'Your business at a glance' : setupComplete ? 'Ready for administrator review' : 'Complete your business setup'} /></h3>{business.status === 'active' && <div className="appointment-tool-buttons"><button className="button button-orange" onClick={()=>{const today=new Date().toLocaleDateString('en-CA',{timeZone:locations[0]?.timezone || 'Europe/Dublin'});setCalendarDate(today);selectTab('Calendar')}}><T text={"Today’s appointments"} /></button><button className="button button-outline" onClick={()=>selectTab('Loyalty')}><T text={"Validate visits and rewards"} /></button></div>}{business.status==='active' && extra && <><div className="manage-metrics">{[['Appointments in selected period', extra.appointments], ['Completed visits', extra.completed], ['Cancelled', extra.cancelled], ['No-shows', extra.no_shows], ['Recorded onsite payments', money(extra.recorded_onsite_cents)], ['Validated loyalty visits', extra.validated_visits]].map(([label, value]) => <article key={label}><span><T text={label}/></span><b>{value}</b></article>)}</div><p><T text={"Overview period: "} />{range.from}<T text={" to "} />{range.to}<T text={". Booking values are not proof of money received."} /></p></>}<h3><T text={"Account updates"} /></h3>{data.notifications.length ? data.notifications.map(n => <article className="manage-note" key={n.id}><b>{n.title}</b><p>{n.message}</p></article>) : <p><T text={"No new updates."} /></p>}</>}
+  {tab === 'Profile' && <Editor onContinue={business.status==='pending'?()=>selectTab('Locations'):undefined} title="Business profile" initial={business} fields={[["name", "Business name"], ["category", "Business type"], ["description", "Description", "textarea"], ["logo_url", "Business logo", "image", {
           businessId: id,
           purpose: "logo"
         }], ["cover_photo_url", "Cover photo", "image", {
@@ -299,14 +307,14 @@ export default function BusinessDashboard({
           ...v,
           cancellation_hours: Number(v.cancellation_hours)
         }, 'PUT')} />}
-  {tab === 'Locations' && <><Rows items={locations} onEdit={setEditing} describe={l => `${l.address}, ${l.city} · ${l.timezone}${l.active ? '' : ' · Inactive'}`} /><Editor key={editing?.id || 'new-location'} title={editing ? 'Edit location' : 'Add location'} initial={editing || {
+  {tab === 'Locations' && <><Rows items={locations} onEdit={setEditing} describe={l => `${l.address}, ${l.city} · ${l.timezone}${l.active ? '' : ' · Inactive'}`} /><Editor retainCreated onContinue={business.status==='pending'?()=>selectTab('Services'):undefined} key={editing?.id || 'new-location'} title={editing ? 'Edit location' : 'Add location'} initial={editing || {
             timezone: 'Europe/Dublin',
             active: true
           }} fields={[["name", "Location name"], ["address", "Street address"], ["city", "Town/city"], ["eircode", "Eircode (optional)"], ["timezone", "Timezone", "timezone"], ["phone", "Phone", "tel"], ["pin", "Map location", "map"], ["active", "Active", "checkbox"]]} onSave={v => saveEntity('locations', v)} />{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Add a different location"} /></button>}</>}
   {tab === 'Services' && <><Rows items={services} onEdit={x => setEditing({
             ...x,
             price_euros: Number(x.price_cents) / 100
-          })} describe={s => `${s.duration_minutes} minutes · ${money(s.price_cents)} · ${[s.allow_men ? 'Men' : '', s.allow_women ? 'Women' : '', s.children_allowed ? 'Kids' : ''].filter(Boolean).join(', ')}${s.active ? '' : ' · Inactive'}`} /><Editor key={editing?.id || 'new-service'} title={editing ? 'Edit service' : 'Add service'} initial={editing || {
+          })} describe={s => `${s.duration_minutes} minutes · ${money(s.price_cents)} · ${[s.allow_men ? 'Men' : '', s.allow_women ? 'Women' : '', s.children_allowed ? 'Kids' : ''].filter(Boolean).join(', ')}${s.active ? '' : ' · Inactive'}`} /><Editor retainCreated onContinue={business.status==='pending'?()=>selectTab('Team'):undefined} key={editing?.id || 'new-service'} title={editing ? 'Edit service' : 'Add service'} initial={editing || {
             audience: 'all',
             duration_minutes: 30,
             price_euros: '',
@@ -318,7 +326,7 @@ export default function BusinessDashboard({
   {tab === 'Team' && <><Rows items={team} onEdit={p => setEditing({
             ...p,
             service_ids: data.assignments.filter(a => a.professional_id === p.id).map(a => a.service_id)
-          })} describe={p => p.active ? 'Active professional' : 'Inactive professional'} /><Editor key={editing?.id || 'new-professional'} title={editing ? 'Edit professional' : 'Add professional'} initial={editing || {
+          })} describe={p => p.active ? 'Active professional' : 'Inactive professional'} /><Editor retainCreated onContinue={business.status==='pending'?()=>selectTab('Hours'):undefined} key={editing?.id || 'new-professional'} title={editing ? 'Edit professional' : 'Add professional'} initial={editing || {
             active: true,
             service_ids: []
           }} fields={[["name", "Professional name"], ["bio", "Biography", "textarea"], ["photo_url", "Staff photo (optional)", "image", {
@@ -340,15 +348,7 @@ export default function BusinessDashboard({
                   active: !m.active
                 })}><T text={m.active ? 'Remove access' : 'Restore access'} /></button>}</article>)}</div></>}</>}
   {tab === 'Hours' && <WeeklyHours key={id} onDirtyChange={hoursChanged} data={data} onSave={payload=>act('weekly-hours',payload,'PUT')} />}
-  {tab === 'Calendar' && <><div className="manage-range"><label><T text={"View"} /><select value={calendarView} onChange={e => setCalendarView(e.target.value)}><option value="day"><T text={"Day"} /></option><option value="week"><T text={"Week"} /></option></select></label><label><T text={"Professional"} /><select value={professionalFilter} onChange={e => setProfessionalFilter(e.target.value)}><option value=""><T text={"All professionals"} /></option>{team.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="button button-outline" onClick={() => {
-              const start = new Date();
-              const end = new Date(start);
-              end.setDate(end.getDate() + (calendarView === 'day' ? 0 : 6));
-              setRange({
-                from: start.toISOString().slice(0, 10),
-                to: end.toISOString().slice(0, 10)
-              });
-            }}><T text={"Show current "} />{calendarView}</button></div>{extra && <div className="manage-calendar">{extra.bookings.filter(b => !professionalFilter || b.professional_id === professionalFilter).length ? extra.bookings.filter(b => !professionalFilter || b.professional_id === professionalFilter).map(b => <article className="manage-booking" key={b.id}><div><b>{b.customer_name} · {b.service_name}</b><p>{prettyDate(b.starts_at, b.timezone)} · {b.professional_name} · {money(b.price_cents)}</p><span>{b.booking_status.replaceAll('_', ' ')} · {b.public_code}</span><p>{b.recorded_payment_cents == null ? 'No onsite payment recorded' : `Onsite payment recorded: ${money(b.recorded_payment_cents)}`}</p></div>{canEdit && <div className="appointment-tool-buttons">{b.booking_status === 'confirmed' && <>{new Date(b.ends_at) < new Date() ? <><button className="button button-outline" disabled={busy} onClick={() => action('booking-action', {
+  {tab === 'Calendar' && <><AppointmentCalendar bookings={extra?.bookings || []} loading={busy} date={calendarDate} onDateChange={setCalendarDate} team={team} locations={locations} timezone={locations[0]?.timezone || 'Europe/Dublin'} businessId={id} renderDetails={b => <article className="manage-booking" key={b.id}><div><b>{b.customer_name} · {b.service_name}</b><p>{b.location_name} · {b.timezone}</p><p>{prettyDate(b.starts_at, b.timezone)} · {b.professional_name} · {money(b.price_cents)}</p><span>{b.booking_status.replaceAll('_', ' ')} · {b.public_code}</span><p>{b.recorded_payment_cents == null ? 'No onsite payment recorded' : `Onsite payment recorded: ${money(b.recorded_payment_cents)}`}</p></div>{canEdit && <div className="appointment-tool-buttons">{b.booking_status === 'confirmed' && <>{instant(b.ends_at) < new Date() ? <><button className="button button-outline" disabled={busy} onClick={() => action('booking-action', {
                       booking_id: b.id,
                       action: 'completed'
                     })}><T text={"Completed"} /></button><button className="account-switch" disabled={busy} onClick={() => action('booking-action', {
@@ -363,7 +363,7 @@ export default function BusinessDashboard({
                   }}><T text={"Cancel"} /></button></>}{b.booking_status === 'completed' && b.payment_status === 'not_required' && b.recorded_payment_cents == null && <button className="button button-outline" disabled={busy} onClick={() => action('booking-action', {
                   booking_id: b.id,
                   action: 'record-payment'
-                })}><T text={"Record "} />{money(b.price_cents)}<T text={" received onsite"} /></button>}</div>}</article>) : <p><T text={"No appointments in this period."} /></p>}</div>}{canEdit && <BookingEditor key={editing?.id || 'new-booking'} base={base} data={data} booking={editing} onSave={v => act('booking-action', v)} />}{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Create a new booking instead"} /></button>}</>}
+                })}><T text={"Record "} />{money(b.price_cents)}<T text={" received onsite"} /></button>}</div>}</article>} />{canEdit && <BookingEditor key={editing?.id || 'new-booking'} base={base} data={data} booking={editing} onSave={v => act('booking-action', v)} />}{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Create a new booking instead"} /></button>}</>}
   {tab === 'Customers' && extra && <div className="manage-list">{extra.customers.length ? extra.customers.map(c => <article key={c.id}><div><b>{c.display_name}</b><p>{c.email} · {c.phone}</p><p>{c.appointments}<T text={" appointments · "} />{c.validated_visits}<T text={" completed visits"} /></p><p>{c.note}</p></div><button className="button button-outline" onClick={async () => {
               const note = prompt('Business-only customer note (avoid sensitive information)', c.note || '');
               if (note !== null) {
@@ -451,7 +451,7 @@ export default function BusinessDashboard({
             ...v,
             stamps_required: Number(v.stamps_required)
           }, 'PUT')} />}<p><T text={"Scans request validation. Only eligible visits confirmed by your team earn a stamp. Walk-ins are limited to one validated stamp per customer every 12 hours."} /></p>{extra.programs.length > 0 && <div className="manage-note"><h3><T text={"Your NFC and QR links"} /></h3><p><T text={"Write the NFC link to your NFC tag; print the QR for customers to scan."} /></p><label><T text={"NFC link"} /><input readOnly value={`${location.origin}/loyalty/${id}?source=nfc`} /></label><label><T text={"QR link"} /><input readOnly value={`${location.origin}/loyalty/${id}?source=qr`} /></label><a href={`/api/v1/manage/businesses/${id}/qr`} target="_blank" rel="noreferrer" className="button button-outline"><T text={"Open printable QR code"} /></a></div>}</details></>}
-  {tab === 'Listings' && extra && <><Rows items={extra.listings} onEdit={setEditing} describe={l => `${l.listing_type === 'job' ? 'Job' : 'Chair rental'} · ${l.city} · ${l.published ? 'Published' : 'Draft'}`} /><Editor key={editing?.id || 'new-listing'} title={editing ? 'Edit listing' : 'Add job or chair rental'} initial={editing || {
+  {tab === 'Listings' && extra && <><Rows items={extra.listings} onEdit={setEditing} describe={l => `${l.listing_type === 'job' ? 'Job' : 'Chair rental'} · ${l.city} · ${l.published ? 'Published' : 'Draft'}`} /><Editor retainCreated key={editing?.id || 'new-listing'} title={editing ? 'Edit listing' : 'Add job or chair rental'} initial={editing || {
             listing_type: 'job',
             published: false,
             contact_email: user.email
@@ -461,10 +461,10 @@ export default function BusinessDashboard({
           }, {
             value: 'chair_rental',
             label: 'Chair rental'
-          }]], ["title", "Title"], ["description", "Description", "textarea"], ["city", "Town/city"], ["contact_email", "Contact email", "email"], ["contact_phone", "Contact phone", "tel"], ["contact_url", "Contact URL", "url"], ["expires_at", "Expires (optional)", "datetime-local"], ["published", "Publish (approved businesses only)", "checkbox"]]} onSave={v => act(`listings${editing?.id ? '/' + editing.id : ''}`, v, editing?.id ? 'PUT' : 'POST')} />{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Add a new listing"} /></button>}</>}
+          }]], ["title", "Title"], ["description", "Description", "textarea"], ["city", "Town/city"], ["contact_email", "Contact email", "email"], ["contact_phone", "Contact phone", "tel"], ["contact_url", "Contact URL", "url"], ["expires_at", "Expires (optional)", "datetime-local"], ["published", "Publish (approved businesses only)", "checkbox"]]} onSave={v => act(`listings${v.id||editing?.id ? '/' + (v.id||editing.id) : ''}`, v, v.id||editing?.id ? 'PUT' : 'POST')} />{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Add a new listing"} /></button>}</>}
   {tab === 'Children' && <BusinessChildren businesses={businesses.filter(b => b.id === id)} />}
   {tab === 'Activity' && extra && <div className="manage-list">{extra.events.length ? extra.events.map(e => <article key={e.id}><div><b>{e.action}</b><p>{e.display_name} · {prettyDate(e.created_at)}</p><p>{JSON.stringify(e.details)}</p></div></article>) : <p><T text={"No activity recorded yet."} /></p>}</div>}
-  </>} /></PanelBoundary>
+  </div>} /></PanelBoundary>
  </section>;
 }
 function BookingEditor({

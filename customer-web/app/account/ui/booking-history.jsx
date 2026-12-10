@@ -4,6 +4,7 @@ import { userMessage } from "../../ui/translate.cjs";
 import { localeHeaders } from '../../ui/locale-request';
 import { T, useLocale } from "../../ui/language-provider";
 import AppointmentActions from './appointment-actions';
+import {instant} from '../../business-account/calendar-dates.cjs';
 import { useCallback, useEffect, useState } from 'react';
 async function api(path, payload, method = payload === undefined ? 'GET' : 'POST') {
   const response = await fetch(`/api/v1/${path}`, {
@@ -23,7 +24,7 @@ async function api(path, payload, method = payload === undefined ? 'GET' : 'POST
   return data;
 }
 function appointmentDate(value, language, timeZone) {
-  const date = new Date(`${String(value).replace(' ', 'T').replace(/Z?$/, 'Z')}`);
+  const date = instant(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(language, {
     dateStyle: 'medium',
     timeStyle: 'short', timeZone
@@ -84,12 +85,12 @@ export default function BookingHistory() {
   }
   const now = Date.now();
   return <section className="account-panel appointment-panel" aria-labelledby="appointment-title">
-    <div className="family-heading"><div><span className="eyebrow"><T>YOUR BOOKINGS</T></span><h2 id="appointment-title"><T>Appointments</T></h2><p><T>Review your bookings and cancel future appointments here.</T></p></div></div>
+    <div className="family-heading"><div><span className="eyebrow"><T>YOUR BOOKINGS</T></span><h2 id="appointment-title"><T>Appointments</T></h2><p><T>Review your appointments here. Available changes depend on the shop’s policy and payment status.</T></p></div></div>
     {error && <div className="account-alert error" role="alert"><T text={error} /></div>}
     {notice && <div className="account-alert success" role="status"><T text={notice.text} values={notice.values} /></div>}
     {loading ? <p className="family-empty"><T>Loading appointments…</T></p> : bookings.length === 0 ? <p className="family-empty"><T>You have no appointments yet.</T></p> : <div className="appointment-list">
-      {[...bookings].sort((a,b)=>{const time=x=>new Date(String(x.starts_at).replace(' ','T').replace(/Z?$/,'Z')).getTime();const upcoming=x=>x.booking_status==='confirmed'&&time(x)>now;return upcoming(a)!==upcoming(b)?(upcoming(a)?-1:1):upcoming(a)?time(a)-time(b):time(b)-time(a)}).map(booking => {
-        const future = new Date(`${String(booking.starts_at).replace(' ', 'T').replace(/Z?$/, 'Z')}`).getTime() > now;
+      {[...bookings].sort((a,b)=>{const time=x=>instant(x.starts_at).getTime();const upcoming=x=>x.booking_status==='confirmed'&&time(x)>now;return upcoming(a)!==upcoming(b)?(upcoming(a)?-1:1):upcoming(a)?time(a)-time(b):time(b)-time(a)}).map(booking => {
+        const future = instant(booking.starts_at).getTime() > now;
         const canCancel = booking.booking_status === 'confirmed' && future && booking.payment_status === 'not_required';
         const status = booking.booking_status.replaceAll('_', ' ');
         return <article className="appointment-item" key={booking.id}>
@@ -100,7 +101,7 @@ export default function BookingHistory() {
           </div>
           <AppointmentActions booking={booking} onUpdated={refresh} />
           {canCancel && <button className="button button-outline appointment-cancel" disabled={busyId === booking.id} onClick={() => cancel(booking)}><T text={busyId === booking.id ? 'Cancelling…' : 'Cancel appointment'} /></button>}
-          {booking.booking_status === 'confirmed' && future && booking.payment_status !== 'not_required' && <p className="booking-note"><T>Contact the shop to change this appointment; payment changes are not available online yet.</T></p>}
+          {booking.booking_status === 'confirmed' && future && booking.payment_status !== 'not_required' && <div className="booking-note"><p><T>This appointment has an online payment. Contact the shop for changes, cancellation or refund questions.</T></p><a className="button button-outline" href={`/shops/${booking.business_id}?location_id=${booking.location_id}#contact-shop`}><T>Contact the shop</T></a></div>}
         </article>;
       })}
     </div>}

@@ -185,9 +185,9 @@ function smtpConfigured() {
 }
 function normalizedEmail(value) { return String(value || '').trim().toLowerCase(); }
 function validEmail(value) { return value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
-async function sendEmailVerification(email,token,code='',language='en') {
+async function sendEmailVerification(email,token,code='',language='en',returnTo='/account') {
   if(!smtpConfigured()) throw Object.assign(new Error('Email verification is not configured.'),{status:503});
-  const link=new URL(`/account/verify?lang=${languageCode(language)}#token=${encodeURIComponent(token)}`,publicUrl.origin).toString();
+  const link=new URL(`/account/verify?lang=${languageCode(language)}&flow=${returnTo==='/business-account'?'business':'customer'}#token=${encodeURIComponent(token)}`,publicUrl.origin).toString();
   const t = (source, values) => translate(language, source, values);
   const intro = t('Use this link to verify your email and continue:');
   const codeIntro = t('Or enter this code in the Style by Rinero app:');
@@ -227,7 +227,7 @@ async function requestEmailVerification(req,res,input,forceNative=false) {
   await query('DELETE FROM email_verification_tokens WHERE email=? AND consumed_at IS NULL',[email]);
   await query('INSERT INTO email_verification_tokens(id,email,token_hash,purpose,return_to,expires_at,native_code_hash) VALUES(?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? MINUTE),?)',[uuid(),email,tokenHash,purpose,returnTo,emailVerificationMinutes,code?nativeCodeHash(email,code):null]);
   try {
-    await sendEmailVerification(email,token,code,res.language);
+    await sendEmailVerification(email,token,code,res.language,returnTo);
   } catch (err) {
     await query('DELETE FROM email_verification_tokens WHERE token_hash=?',[tokenHash]);
     console.error('Verification email delivery failed:',err.code||'SMTP error');
@@ -426,6 +426,12 @@ async function authApi(req,res,p) {
   if(p==='/api/v1/auth/email/verify'&&req.method==='POST') {
     if(!rateLimitId('email-verify-token-global',1000,15*60*1000)) return send(res,429,{error:'Too many verification attempts. Try again later.'});
     return verifyEmailToken(req,res,await bodyJson(req));
+  }
+  if(p==='/api/v1/auth/email/status'&&req.method==='POST') {
+    if(!rateLimitSubject('email-grant-status',emailGrantSubject(req),30,15*60*1000))return send(res,429,{error:'Too many attempts. Try again later.'});
+    const input=await bodyJson(req),email=normalizedEmail(input.email);
+    if(!validEmail(email))return send(res,200,{can_register:false});
+    return send(res,200,{can_register:Boolean(await findEmailGrant(req,email))});
   }
   if(p==='/api/v1/auth/password/register'&&req.method==='POST') {
     if(!rateLimitId('password-reg-global',1000,60*60*1000)||!rateLimitSubject('password-reg',emailGrantSubject(req),8,30*60*1000)) return send(res,429,{error:'Too many attempts. Try again later.'});

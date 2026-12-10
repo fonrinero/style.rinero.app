@@ -10,11 +10,13 @@ export default function VerifyEmail() {
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restart,setRestart]=useState('');
   useEffect(() => {
     const supplied = new URLSearchParams(window.location.hash.slice(1)).get('token') || window.history.state?.rineroVerificationToken || '';
     window.history.replaceState({...window.history.state,rineroVerificationToken:supplied},'',window.location.pathname+window.location.search);
 
     setToken(supplied);
+    const flow=new URLSearchParams(window.location.search).get('flow');setRestart(flow==='business'?'/business-account?mode=register':flow==='customer'?'/account?mode=register':'');
     if (!supplied) setError('This verification link is invalid or expired. Request a new one.');
   }, []);
   async function confirm() {
@@ -54,7 +56,7 @@ export default function VerifyEmail() {
     <span className="eyebrow"><T>EMAIL VERIFICATION</T></span><h1><T>Confirm your email.</T></h1>
     <p><T>Press the button to verify this address and continue. This link can only be used once.</T></p>
     {error && <div className="account-alert error" role="alert"><T text={error} /></div>}
-    {error && <a className="button button-outline" href="/account?mode=register"><T>Request a new verification email</T></a>}
+    {error && (restart ? <a className="button button-outline" href={restart}><T>Request a new verification email</T></a> : <div><p><T>Choose the account you were creating to request a new email.</T></p><a className="button button-outline" href="/account?mode=register"><T>Customer account</T></a><a className="button button-outline" href="/business-account?mode=register"><T>Business owner account</T></a></div>)}
     <button className="button button-orange account-submit" disabled={busy || !token} onClick={confirm}><T text={busy ? 'Verifying…' : 'Verify email and continue'} /></button>
   </section></main>;
 }
