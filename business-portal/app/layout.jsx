@@ -1,4 +1,5 @@
 import './portal.css';
+import './design-system.css';
 import { LanguageProvider } from './language-provider';
 
 export const metadata = {
@@ -7,5 +8,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><LanguageProvider>{children}</LanguageProvider></body></html>;
+  return <html lang="en" data-theme="dark"><body><LanguageProvider>{children}</LanguageProvider></body></html>;
 }

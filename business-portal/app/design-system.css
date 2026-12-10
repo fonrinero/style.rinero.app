@@ -1,0 +1,150 @@
+/*
+  Style by Rinero — shared design system (Phase 1, v31).
+  Loaded after globals.css and experience.css so it wins ties.
+  1. Tokens  2. Legacy variable mapping  3. Base  4. Shared components
+  Page-specific layouts are untouched here; phases 2–3 clean those up.
+*/
+
+/* 1. Tokens ------------------------------------------------------------ */
+:root{
+  /* Surfaces: one neutral, slightly warm dark ramp */
+  --ds-bg:#0e0e10;
+  --ds-surface:#16161a;
+  --ds-surface-2:#1d1d22;
+  --ds-surface-3:#25252b;
+  --ds-line:#2a2a30;
+  --ds-line-strong:#3a3a42;
+
+  /* Text */
+  --ds-text:#eeebe5;
+  --ds-text-muted:#a29d94;
+  --ds-text-faint:#76726b;
+
+  /* Brand gold: highlights, the one primary action, focus */
+  --ds-gold:#d4af6a;
+  --ds-gold-hover:#e0c084;
+  --ds-gold-ink:#1a1408;
+  --ds-gold-soft:#d4af6a1f;
+  --ds-gold-line:#d4af6a66;
+
+  /* Status */
+  --ds-success:#4cb782;--ds-success-soft:#4cb7821f;--ds-success-text:#9fdcbc;
+  --ds-danger:#e5484d;--ds-danger-soft:#e5484d1f;--ds-danger-text:#f4a7a9;
+  --ds-warning:#e0a23a;--ds-warning-soft:#e0a23a1f;--ds-warning-text:#f1cd8f;
+  --ds-info:#5b9be6;--ds-info-soft:#5b9be61f;--ds-info-text:#b0cff3;
+
+  /* One colour per professional / category (calendar, charts) */
+  --ds-pro-1:#4fb3a9;--ds-pro-2:#8e7cf0;--ds-pro-3:#e07a93;
+  --ds-pro-4:#5b9be6;--ds-pro-5:#e0a23a;--ds-pro-6:#4cb782;
+
+  /* Type: DM Sans body, Manrope headings (already loaded, no new fonts) */
+  --ds-font:'DM Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --ds-font-heading:Manrope,'DM Sans',system-ui,sans-serif;
+  --ds-text-xs:12px;--ds-text-sm:13px;--ds-text-base:15px;--ds-text-md:16px;
+  --ds-text-lg:18px;--ds-text-xl:22px;--ds-text-2xl:28px;--ds-text-3xl:36px;--ds-text-4xl:48px;
+
+  /* Space, radius, controls */
+  --ds-space-1:4px;--ds-space-2:8px;--ds-space-3:12px;--ds-space-4:16px;
+  --ds-space-5:24px;--ds-space-6:32px;--ds-space-7:48px;
+  --ds-radius-sm:6px;--ds-radius:10px;--ds-radius-lg:14px;--ds-radius-pill:999px;
+  --ds-control:40px;--ds-control-sm:32px;
+  --ds-shadow:0 12px 32px #00000066;
+  --ds-focus:0 0 0 3px #d4af6a59;
+}
+@media (max-width:700px){:root{--ds-control:44px;--ds-control-sm:36px}}
+
+/* 2. Legacy variables → tokens (existing rules follow automatically) ---- */
+:root,html[data-theme]{
+  --bg:var(--ds-bg);--surface:var(--ds-surface);--surface-2:var(--ds-surface-2);
+  --panel:var(--ds-surface);--line:var(--ds-line);
+  --text:var(--ds-text);--muted:var(--ds-text-muted);
+  --orange:var(--ds-gold);--cyan:var(--ds-gold);--green:var(--ds-gold);--accent:var(--ds-gold);
+  --shadow:var(--ds-shadow);--radius:var(--ds-radius-lg);
+}
+
+/* 3. Base ---------------------------------------------------------------- */
+html[data-theme] body{
+  background:var(--ds-bg);
+  color:var(--ds-text);
+  font-family:var(--ds-font);
+  font-size:var(--ds-text-base);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+:where(html[data-theme]) :where(h1,h2,h3,h4){font-family:var(--ds-font-heading);letter-spacing:-.01em;line-height:1.2}
+:where(html[data-theme]) :where(h1){font-weight:700}
+:where(html[data-theme]) :where(h2,h3,h4){font-weight:600}
+:where(html[data-theme]) :where(b,strong){font-weight:600}
+html[data-theme] ::selection{background:var(--ds-gold-soft);color:var(--ds-text)}
+:where(html[data-theme]) :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:none;box-shadow:var(--ds-focus)}
+
+/* Sticky header: neutral glass instead of the old blue tint */
+html[data-theme] .topbar{background:#0e0e10e6;border-bottom:1px solid var(--ds-line)}
+
+/* 4. Shared components ---------------------------------------------------- */
+
+/* Buttons — primary (button-orange) and secondary (button-outline) */
+html[data-theme] .button{
+  min-height:var(--ds-control);
+  padding:8px 16px;
+  gap:8px;
+  border:1px solid transparent;
+  border-radius:var(--ds-radius);
+  font-family:var(--ds-font);
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:0;
+  box-shadow:none;
+  transition:background-color .15s,border-color .15s,color .15s;
+}
+html[data-theme] .button:hover{transform:none;filter:none}
+html[data-theme] .button.small{min-height:var(--ds-control-sm);padding:6px 12px;font-size:13px}
+html[data-theme] .button.button-orange{background:var(--ds-gold);color:var(--ds-gold-ink);border-color:var(--ds-gold);box-shadow:none}
+html[data-theme] .button.button-orange:hover{background:var(--ds-gold-hover);border-color:var(--ds-gold-hover)}
+html[data-theme] .button.button-outline{background:var(--ds-surface-2);color:var(--ds-text);border-color:var(--ds-line-strong)}
+html[data-theme] .button.button-outline:hover{background:var(--ds-surface-3)}
+html[data-theme] .button.admin-danger{background:var(--ds-danger-soft);color:var(--ds-danger-text);border-color:#e5484d66}
+html[data-theme] .button:disabled{opacity:.5;cursor:not-allowed;font-size:13px}
+
+/* Form fields: base look for any field without its own styling */
+:where(html[data-theme]) :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){
+  min-height:var(--ds-control);
+  padding:8px 12px;
+  border:1px solid var(--ds-line-strong);
+  border-radius:var(--ds-radius);
+  background:var(--ds-surface-2);
+  color:var(--ds-text);
+  font-size:15px;
+}
+:where(html[data-theme]) :where(input,select,textarea)::placeholder{color:var(--ds-text-faint)}
+:where(html[data-theme]) :where(input,select,textarea):hover{border-color:#4a4a54}
+:where(html[data-theme]) :where(input,select,textarea):focus{border-color:var(--ds-gold-line)}
+:where(html[data-theme]) :where(input[type=checkbox],input[type=radio]){accent-color:var(--ds-gold)}
+html[data-theme] .account-form label{font-size:13px;font-weight:600;color:var(--ds-text-muted)}
+html[data-theme] .account-form :is(input,select){min-height:var(--ds-control);border-radius:var(--ds-radius);border-color:var(--ds-line-strong)}
+html[data-theme] .account-submit{min-height:44px}
+
+/* Cards / panels */
+html[data-theme] .account-panel{padding:var(--ds-space-5);border-radius:var(--ds-radius-lg);border-color:var(--ds-line);background:var(--ds-surface);box-shadow:none}
+
+/* Alerts */
+html[data-theme] .account-alert{border-radius:var(--ds-radius);font-size:14px}
+html[data-theme] .account-alert.error{background:var(--ds-danger-soft);border-color:#e5484d55;color:var(--ds-danger-text)}
+html[data-theme] .account-alert.success{background:var(--ds-success-soft);border-color:#4cb78255;color:var(--ds-success-text)}
+
+/* Pills / chips */
+html[data-theme] .pill{border-radius:var(--ds-radius-pill);font-size:12px;font-weight:600}
+
+/* Tab bar (business workspace sections) */
+html[data-theme] .manage-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:var(--ds-space-4) 0;padding:0 0 1px;border-bottom:1px solid var(--ds-line);overflow-x:auto;scrollbar-width:none}
+html[data-theme] .manage-tabs::-webkit-scrollbar{display:none}
+html[data-theme] .manage-tabs button{flex:0 0 auto;flex-direction:row;gap:8px;min-height:var(--ds-control);height:auto;padding:8px 12px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--ds-text-muted);font-size:14px;font-weight:500}
+html[data-theme] .manage-tabs button:hover{color:var(--ds-text)}
+html[data-theme] .manage-tabs button[aria-current=page]{background:transparent;color:var(--ds-text);border-bottom-color:var(--ds-gold);font-weight:600}
+html[data-theme] .manage-tabs button span{white-space:nowrap}
+html[data-theme] .manage-tabs svg{width:16px;height:16px}
+
+/* Disclosure summaries ("Business setup and more tools" etc.) */
+html[data-theme] details>summary{font-size:14px;font-weight:600;color:var(--ds-text-muted);cursor:pointer}
+html[data-theme] details>summary:hover{color:var(--ds-text)}
+

@@ -1107,7 +1107,13 @@
     "No phone number is listed. Please contact the shop directly at this address.": "No hay teléfono indicado. Contacta directamente con el negocio en esta dirección.",
     "Review your appointments here. Available changes depend on the shop’s policy and payment status.": "Revisa tus citas aquí. Los cambios disponibles dependen de la política del negocio y del estado del pago.",
     "This appointment has an online payment. Contact the shop for changes, cancellation or refund questions.": "Esta cita tiene un pago online. Contacta con el negocio para cambios, cancelación o consultas sobre reembolsos.",
-    "Retry account": "Reintentar cuenta"
+    "Retry account": "Reintentar cuenta",
+    "Map": "Mapa",
+    "Satellite": "Satélite",
+    "View shop": "Ver negocio",
+    "Book": "Reservar",
+    "Map view": "Vista del mapa",
+    "Map showing local shops": "Mapa con negocios cercanos"
   },
   "el": {
     "YOUR MOMENT. YOUR SIGNATURE.": "Η ΣΤΙΓΜΗ ΣΟΥ. ΤΟ ΔΙΚΟ ΣΟΥ ΣΤΥΛ.",
@@ -2217,6 +2223,12 @@
     "No phone number is listed. Please contact the shop directly at this address.": "Δεν υπάρχει καταχωρημένο τηλέφωνο. Επικοινωνήστε με το κατάστημα σε αυτή τη διεύθυνση.",
     "Review your appointments here. Available changes depend on the shop’s policy and payment status.": "Ελέγξτε τα ραντεβού σας εδώ. Οι διαθέσιμες αλλαγές εξαρτώνται από την πολιτική του καταστήματος και την κατάσταση πληρωμής.",
     "This appointment has an online payment. Contact the shop for changes, cancellation or refund questions.": "Αυτό το ραντεβού έχει ηλεκτρονική πληρωμή. Επικοινωνήστε με το κατάστημα για αλλαγές, ακύρωση ή ερωτήσεις επιστροφής χρημάτων.",
-    "Retry account": "Νέα φόρτωση λογαριασμού"
+    "Retry account": "Νέα φόρτωση λογαριασμού",
+    "Map": "Χάρτης",
+    "Satellite": "Δορυφόρος",
+    "View shop": "Δες το κατάστημα",
+    "Book": "Κράτηση",
+    "Map view": "Προβολή χάρτη",
+    "Map showing local shops": "Χάρτης με καταστήματα της περιοχής"
   }
 }
