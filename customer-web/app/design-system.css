@@ -289,3 +289,72 @@ html[data-theme] .account-switch:hover{color:var(--ds-accent)}
 /* Theme picker stays available on phones */
 html[data-theme] .discovery-topbar .theme-picker .icon-button{display:inline-grid;place-items:center;width:38px;padding:0}
 @media (max-width:700px){.theme-picker-menu{right:-60px}}
+
+/* 9. Search results: list on the left, map on the right ---------------------- */
+html[data-theme] .search-results{padding:0 0 var(--ds-space-8)}
+html[data-theme] .search-toolbar{position:relative;z-index:3;padding:var(--ds-space-3) 0;border-bottom:1px solid var(--ds-line);background:var(--ds-surface)}
+html[data-theme] .search-toolbar .discovery-search.compact{margin:0;max-width:none}
+html[data-theme] .search-filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-space-2) var(--ds-space-3);margin-top:var(--ds-space-3)}
+html[data-theme] .search-filters .audience-switch{margin:0}
+html[data-theme] .search-categories{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+html[data-theme] .search-categories::-webkit-scrollbar{display:none}
+html[data-theme] .search-categories a{flex:0 0 auto;padding:6px 14px;border:1px solid var(--ds-line-strong);border-radius:999px;background:var(--ds-surface-2);color:var(--ds-text-muted);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+html[data-theme] .search-categories a:hover{color:var(--ds-text);border-color:var(--ds-accent-line)}
+html[data-theme] .search-categories a[aria-current=page]{background:var(--ds-accent);border-color:var(--ds-accent);color:var(--ds-accent-ink)}
+html[data-theme] .search-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--ds-space-5);align-items:start;padding-top:var(--ds-space-4)}
+html[data-theme] .search-list-heading{margin-bottom:var(--ds-space-3)}
+html[data-theme] .search-list-heading h1{margin:0;font:600 var(--ds-text-xl)/1.25 var(--ds-font-heading)}
+html[data-theme] .search-list-heading p{margin:4px 0 0;color:var(--ds-text-muted);font-size:14px}
+html[data-theme] .search-results-list{display:grid;gap:var(--ds-space-3)}
+html[data-theme] .search-map{position:sticky;top:84px}
+html[data-theme] .shop-map-compact{margin:0}
+html[data-theme] .shop-map-compact .shop-map-heading{position:absolute;top:10px;right:10px;z-index:2;margin:0}
+html[data-theme] .shop-map-compact{position:relative}
+html[data-theme] .shop-map-compact .shop-map{height:calc(100vh - 120px);min-height:420px}
+/* Compact result card: photo on the left, details on the right */
+html[data-theme] .discovery-card.result-row{display:grid;grid-template-columns:150px minmax(0,1fr);overflow:hidden}
+html[data-theme] .result-row .discovery-photo{height:100%;min-height:136px;aspect-ratio:auto}
+html[data-theme] .result-row .discovery-photo img{height:100%}
+html[data-theme] .result-row .discovery-card-body{display:flex;flex-direction:column;gap:4px;padding:12px 14px}
+html[data-theme] .result-row .discovery-card-body h3{font-size:17px}
+html[data-theme] .result-row .discovery-card-body>p{margin:0;font-size:13px}
+html[data-theme] .result-row .shop-card-bottom{margin-top:auto;padding-top:8px}
+html[data-theme] .result-row .shop-card-bottom .button{min-height:36px;padding:6px 14px;font-size:13px;width:auto}
+html[data-theme] .search-view-toggle{display:none}
+@media (max-width:900px){
+  html[data-theme] .search-split{grid-template-columns:1fr;gap:0}
+  html[data-theme] .search-view-list .search-map{display:none}
+  html[data-theme] .search-view-map .search-list>:not(.search-list-heading){display:none}
+  html[data-theme] .search-view-map .search-list-heading p{display:none}
+  html[data-theme] .search-map{position:relative;top:auto}
+  html[data-theme] .shop-map-compact .shop-map{height:calc(100vh - 300px);min-height:360px}
+  html[data-theme] .search-view-toggle{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;display:inline-flex;gap:8px;align-items:center;width:auto;min-height:44px;padding:10px 20px;border-radius:999px;transform:translateX(-50%);box-shadow:var(--ds-shadow)}
+}
+@media (max-width:560px){
+  html[data-theme] .discovery-card.result-row{grid-template-columns:104px minmax(0,1fr)}
+  html[data-theme] .result-row .discovery-photo{min-height:120px}
+  html[data-theme] .result-row .shop-category{display:none}
+  html[data-theme] .search-toolbar .near-me{margin-top:6px}
+}
+html[data-theme] .shop-map-compact>.shop-map-state{min-height:320px;display:grid;place-items:center;border:1px dashed var(--ds-line-strong);border-radius:var(--ds-radius-lg);text-align:center}
+
+/* 10. Customer sign-up and welcome ------------------------------------------ */
+html[data-theme] .account-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:640px;margin:0 0 var(--ds-space-4);padding:0;list-style:none}
+html[data-theme] .account-benefits li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--ds-line);border-radius:var(--ds-radius);background:var(--ds-surface-2);color:var(--ds-text);font-size:14px}
+html[data-theme] .account-benefits span{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:var(--ds-accent-soft);color:var(--ds-accent-text)}
+html[data-theme] .welcome-panel{border-color:var(--ds-accent-line)}
+html[data-theme] .welcome-panel h2{margin:0 0 var(--ds-space-3);font:600 var(--ds-text-xl)/1.25 var(--ds-font-heading)}
+html[data-theme] .welcome-steps{display:grid;gap:var(--ds-space-3);margin:0 0 var(--ds-space-3);padding:0;list-style:none}
+html[data-theme] .welcome-steps li{display:flex;gap:12px;align-items:flex-start}
+html[data-theme] .welcome-steps li>span{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:var(--ds-accent);color:var(--ds-accent-ink);font-weight:700}
+html[data-theme] .welcome-steps b{display:block;color:var(--ds-text)}
+html[data-theme] .welcome-steps p{margin:2px 0 8px;color:var(--ds-text-muted);font-size:14px}
+html[data-theme] .welcome-steps .button{width:auto;min-height:38px;padding:8px 16px;font-size:14px}
+@media (max-width:560px){html[data-theme] .account-benefits{gap:6px}html[data-theme] .account-benefits li{gap:8px;padding:8px;font-size:12.5px;line-height:1.3}html[data-theme] .account-benefits span{flex-basis:24px;height:24px;font-size:12px}}
+
+/* 11. Booking: buttons stay in reach on phones ------------------------------ */
+html[data-theme] .booking-signin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+html[data-theme] .booking-signin-actions .button{width:auto;flex:1 1 140px}
+@media (max-width:700px){
+  html[data-theme] .booking-step-buttons:has(.button-orange){position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;margin:12px -8px 0;padding:10px 8px;border-top:1px solid var(--ds-line);border-radius:var(--ds-radius);background:var(--ds-surface);box-shadow:0 -6px 16px #0000001f}
+}

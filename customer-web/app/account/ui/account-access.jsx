@@ -56,6 +56,9 @@ export default function AccountAccess({
     gender: 'unspecified'
   });
   const [user, setUser] = useState(null);
+  const [welcome, setWelcome] = useState(false);
+  const [intent, setIntent] = useState('');
+  useEffect(()=>{const read=()=>{const hash=window.location.hash;setIntent(hash==='#appointments'||hash==='#loyalty'?hash.slice(1):'')};read();window.addEventListener('hashchange',read);return()=>window.removeEventListener('hashchange',read)},[]);
   const [checkingAccount, setCheckingAccount] = useState(true);
   const [manageReturn,setManageReturn]=useState('');
   useEffect(()=>{const params=new URLSearchParams(location.search),next=params.get('next');if(params.has('manage_family')&&/^\/shops\/[a-f0-9-]{36}(?:[?#].*)?$/i.test(next || ''))setManageReturn(next)},[]);
@@ -128,7 +131,7 @@ export default function AccountAccess({
         const result = await api('auth/password/register', payload);
         setUser(result.user);
         setProfiles([]);
-        setMessage('Your account is ready.');
+        setWelcome(true);
       } else if (authMethod === 'password') {
         const result = await api('auth/password/login', {
           email: form.email,
@@ -162,7 +165,8 @@ export default function AccountAccess({
         const result = await api('auth/register/verify', credential);
         setUser(result.user);
         setProfiles([]);
-        setMessage('Your account is ready. Your passkey is saved on this device or password manager.');
+        setWelcome(true);
+        setMessage('Your passkey is saved on this device or password manager.');
       } else {
         const optionsJSON = await api('auth/login/options', {
           email: form.email
@@ -258,16 +262,22 @@ export default function AccountAccess({
   function renderRegistration(){
   return <>
     <Link className="back-link" href="/"><T>← Style by Rinero</T></Link>
-    <div className="results-heading"><span className="eyebrow"><T>CUSTOMER ACCOUNT</T></span><h1><T text={user ? 'Hello, {name}.' : mode === 'register' ? 'Create your account.' : 'Welcome back.'} values={{
+    <div className="results-heading"><span className="eyebrow"><T>CUSTOMER ACCOUNT</T></span><h1><T text={user ? welcome ? 'Welcome, {name}.' : 'Hello, {name}.' : mode === 'register' ? verifiedEmail ? 'Almost done.' : 'Create your account.' : intent === 'appointments' ? 'Sign in to see your bookings.' : intent === 'loyalty' ? 'Sign in to see your loyalty cards.' : 'Welcome back.'} values={{
           name: user?.display_name
-        }} /></h1><p><T text={user ? 'Your account is ready for your next appointment.' : 'Sign in with an email and password, or use a passkey on your phone or computer.'} /></p></div>
+        }} /></h1><p><T text={user ? welcome ? 'Your account is ready. Here is how to get started.' : 'Your account is ready for your next appointment.' : mode === 'register' ? verifiedEmail ? 'Add your details and choose how you want to sign in.' : 'Enter your email address. We will send you a link to confirm it is you.' : intent === 'appointments' ? 'Your upcoming and past appointments are saved in your account.' : intent === 'loyalty' ? 'Your stamps and rewards from every shop are saved in your account.' : 'Sign in with your email and password, or use a passkey on your phone or computer.'} /></p></div>
     {!user && mode==='register' && <ol className="booking-progress registration-progress" aria-label="Account setup progress"><li aria-current={!verifiedEmail?'step':undefined}><span>1</span><T>Verify email</T></li><li aria-current={verifiedEmail?'step':undefined}><span>2</span><T>Create account</T></li></ol>}
+    {!user && !verifiedEmail && (mode === 'register' || intent) && <ul className="account-benefits" aria-label={t('What you get with an account')}><li><span aria-hidden="true">▦</span><T>All your bookings in one place</T></li><li><span aria-hidden="true">★</span><T>Loyalty stamps and rewards</T></li><li><span aria-hidden="true">♡</span><T>Saved shops and family profiles</T></li><li><span aria-hidden="true">✉</span><T>Reminders before your visit</T></li></ul>}
     {!user && verifiedEmail && <div className="account-alert success" role="status"><T text={existingAccount ? 'Email verified. Sign in to your existing account below.' : 'Email verified. Finish creating your account below to sign in.'} /></div>}
     {error && <div className="account-alert error" role="alert"><T text={error} /></div>}
     {message && <div className="account-alert success" role="status"><T text={message} /></div>}
     {user ? <div className="customer-workspace">
       <nav className="account-shortcuts" aria-label="Account sections"><a href="#appointments"><T>Appointments</T></a><a href="#loyalty"><T>Loyalty</T></a><a href="#saved-shops"><T>Saved shops</T></a><a href="#family"><T>Family</T></a></nav>
       {manageReturn && <Link className="button button-orange" href={manageReturn}><T>Return to your booking</T></Link>}
+      {welcome && !manageReturn && <section className="account-panel welcome-panel" aria-labelledby="welcome-title"><h2 id="welcome-title"><T>You are all set</T></h2><ol className="welcome-steps">
+        <li><span aria-hidden="true">1</span><div><b><T>Book your first appointment</T></b><p><T>Find a shop near you, choose a service and pick a time.</T></p><Link className="button button-orange" href="/search"><T>Find an appointment</T></Link></div></li>
+        <li><span aria-hidden="true">2</span><div><b><T>Booking for your children?</T></b><p><T>Add a family profile and choose who the appointment is for.</T></p><a className="button button-outline" href="#family" onClick={()=>setShowProfileForm(true)}><T>Add family member</T></a></div></li>
+        <li><span aria-hidden="true">3</span><div><b><T>Make it yours</T></b><p><T>Pick a colour theme with the round button at the top of the page. You can also add a passkey for faster sign-in.</T></p><a className="button button-outline" href="/account/security"><T>Account security and passkeys</T></a></div></li>
+      </ol><button type="button" className="account-switch" onClick={()=>setWelcome(false)}><T>Close</T></button></section>}
       <PaymentNotice /><div id="appointments" className="account-primary"><BookingHistory /><Link className="button button-orange" href="/search"><T>Find an appointment</T></Link></div>
       <details className="account-group" id="loyalty"><summary><T>Loyalty cards and rewards</T></summary><LoyaltyCards /></details>
       <details className="account-group" id="saved-shops"><summary><T>Saved shops</T></summary><SavedShops /></details>
@@ -310,11 +320,11 @@ export default function AccountAccess({
       </>}
       <label><T>Email address</T><input name="email" type="email" autoComplete="email" required maxLength="254" value={form.email} readOnly={Boolean(mode === 'register' && verifiedEmail && !existingAccount)} onChange={update} /></label>
       {mode === 'register' && verifiedEmail && <p className="account-help"><T>Email verified. Complete your account setup below.</T></p>}
-      <div className="auth-methods" role="group" aria-label={t("Sign-in method")}><button type="button" className={authMethod === 'password' ? 'selected' : ''} disabled={busy} aria-pressed={authMethod === 'password'} onClick={() => {setAuthMethod('password');setError('');}}><T>Email & password</T></button><button type="button" className={authMethod === 'passkey' ? 'selected' : ''} disabled={busy} aria-pressed={authMethod === 'passkey'} onClick={() => {setAuthMethod('passkey');setError('');}}><T>Passkey</T></button></div>
+      {(mode === 'signin' || verifiedEmail) && <div className="auth-methods" role="group" aria-label={t("Sign-in method")}><button type="button" className={authMethod === 'password' ? 'selected' : ''} disabled={busy} aria-pressed={authMethod === 'password'} onClick={() => {setAuthMethod('password');setError('');}}><T>Email & password</T></button><button type="button" className={authMethod === 'passkey' ? 'selected' : ''} disabled={busy} aria-pressed={authMethod === 'passkey'} onClick={() => {setAuthMethod('passkey');setError('');}}><T>Passkey</T></button></div>}
       {authMethod === 'password' && (mode === 'signin' || verifiedEmail) && <label><T>Password</T><input name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength={mode === 'register' ? 10 : undefined} maxLength="128" required value={form.password || ''} onChange={update} /></label>}
       {authMethod === 'password' && mode === 'register' && verifiedEmail && <p className="account-help"><T>Use at least 10 characters. You can recover your account by email if needed.</T></p>}
     {mode === 'register' && !verifiedEmail && <HumanCheck key={humanKey} onChange={(token,ready)=>{setHumanToken(token);setHumanReady(ready)}} />}
-      <a className="account-switch" href="/account/recover">Forgot your password?</a><button className="button button-orange account-submit" disabled={busy}><T text={busy ? authMethod === 'passkey' ? 'Waiting for your device…' : 'Please wait…' : mode === 'register' && !verifiedEmail ? 'Send verification email' : authMethod === 'passkey' ? mode === 'register' ? 'Create account with passkey' : 'Continue with passkey' : mode === 'register' ? 'Create account' : 'Sign in'} /></button>
+      {mode === 'signin' && authMethod === 'password' && <a className="account-switch" href="/account/recover"><T>Forgot your password?</T></a>}<button className="button button-orange account-submit" disabled={busy}><T text={busy ? authMethod === 'passkey' ? 'Waiting for your device…' : 'Please wait…' : mode === 'register' && !verifiedEmail ? 'Send verification email' : authMethod === 'passkey' ? mode === 'register' ? 'Create account with passkey' : 'Continue with passkey' : mode === 'register' ? 'Create account' : 'Sign in'} /></button>
       {!existingAccount && <button type="button" className="account-switch" onClick={() => {
         setMode(mode === 'register' ? 'signin' : 'register');
         setError('');

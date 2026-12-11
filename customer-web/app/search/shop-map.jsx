@@ -55,7 +55,8 @@ function pinElement(shop) {
 export default function ShopMap({
   shops,
   audience = 'men',
-  kids = false
+  kids = false,
+  compact = false
 }) {
   const {
     t
@@ -145,8 +146,8 @@ export default function ShopMap({
   const photo = active && (active.photo_url || active.cover_photo_url);
   const shopHref = active && audienceHref(`/shops/${active.business_id}`, audience, kids, {location_id: active.location_id || ''});
   const bookHref = active && audienceHref(`/shops/${active.business_id}#book`, audience, kids, {location_id: active.location_id || ''});
-  return <section className="shop-map-section" aria-label={t("Shop locations map")}>
-    <div className="shop-map-heading"><div><span className="eyebrow"><T>EXPLORE THE AREA</T></span><h2><T>Shops on the map</T></h2></div>
+  return <section className={`shop-map-section${compact ? ' shop-map-compact' : ''}`} aria-label={t("Shop locations map")}>
+    <div className="shop-map-heading">{!compact && <div><span className="eyebrow"><T>EXPLORE THE AREA</T></span><h2><T>Shops on the map</T></h2></div>}
       {apiKey && <div className="shop-map-switch" role="group" aria-label={t("Map view")}>
         <button type="button" aria-pressed={view === 'roadmap'} onClick={() => setView('roadmap')}><T>Map</T></button>
         <button type="button" aria-pressed={view === 'hybrid'} onClick={() => setView('hybrid')}><T>Satellite</T></button>
