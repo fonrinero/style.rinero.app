@@ -358,3 +358,67 @@ html[data-theme] .booking-signin-actions .button{width:auto;flex:1 1 140px}
 @media (max-width:700px){
   html[data-theme] .booking-step-buttons:has(.button-orange){position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;margin:12px -8px 0;padding:10px 8px;border-top:1px solid var(--ds-line);border-radius:var(--ds-radius);background:var(--ds-surface);box-shadow:0 -6px 16px #0000001f}
 }
+
+/* 12. Public business page ------------------------------------------------- */
+html[data-theme] .business-landing{padding-bottom:var(--ds-space-8)}
+html[data-theme] .business-landing-hero{max-width:860px;padding:clamp(40px,8vw,88px) 0 var(--ds-space-6);text-align:center}
+html[data-theme] .business-landing-hero h1{margin:8px 0 12px;font:600 clamp(32px,5vw,52px)/1.1 var(--ds-font-heading);letter-spacing:-.02em;color:var(--ds-text)}
+html[data-theme] .business-landing-hero>p{margin:0 auto;max-width:620px;color:var(--ds-text-muted);font-size:18px;line-height:1.5}
+html[data-theme] .business-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:var(--ds-space-5)}
+html[data-theme] .business-cta .button{width:auto;min-height:48px;padding:12px 24px}
+html[data-theme] .business-landing-note{margin-top:var(--ds-space-3)!important;font-size:14px!important}
+html[data-theme] .business-landing-section{padding:var(--ds-space-6) 0}
+html[data-theme] .business-landing-section>h2,html[data-theme] .business-pricing h2,html[data-theme] .business-landing-final h2{margin:0 0 var(--ds-space-4);font:600 var(--ds-text-xl)/1.25 var(--ds-font-heading);color:var(--ds-text)}
+html[data-theme] .business-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-space-3)}
+html[data-theme] .business-benefits article{padding:var(--ds-space-4);border:1px solid var(--ds-line);border-radius:var(--ds-radius-lg);background:var(--ds-surface);box-shadow:var(--ds-raise)}
+html[data-theme] .business-benefits span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--ds-accent-soft);color:var(--ds-accent-text);font-size:18px}
+html[data-theme] .business-benefits h3{margin:12px 0 4px;font-size:16px;color:var(--ds-text)}
+html[data-theme] .business-benefits p{margin:0;color:var(--ds-text-muted);font-size:14px;line-height:1.45}
+html[data-theme] .business-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ds-space-3);margin:0;padding:0;list-style:none}
+html[data-theme] .business-steps li{display:flex;gap:12px;padding:var(--ds-space-4);border:1px solid var(--ds-line);border-radius:var(--ds-radius-lg);background:var(--ds-surface-2)}
+html[data-theme] .business-steps li>span{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:50%;background:var(--ds-accent);color:var(--ds-accent-ink);font-weight:700}
+html[data-theme] .business-steps h3{margin:4px 0;font-size:16px;color:var(--ds-text)}
+html[data-theme] .business-steps p{margin:0;color:var(--ds-text-muted);font-size:14px}
+html[data-theme] .business-pricing{display:grid;grid-template-columns:1fr 1.2fr;gap:var(--ds-space-5);align-items:center;padding:var(--ds-space-5);border:1px solid var(--ds-accent-line);border-radius:var(--ds-radius-lg);background:var(--ds-surface)}
+html[data-theme] .business-pricing p{margin:0;color:var(--ds-text-muted)}
+html[data-theme] .business-pricing dl{display:grid;gap:8px;margin:0}
+html[data-theme] .business-pricing dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:var(--ds-radius);background:var(--ds-sunken)}
+html[data-theme] .business-pricing dt{color:var(--ds-text)}
+html[data-theme] .business-pricing dd{margin:0;color:var(--ds-accent-text);font-weight:700}
+html[data-theme] .business-faq{display:grid;gap:8px;max-width:820px}
+html[data-theme] .business-faq details{border:1px solid var(--ds-line);border-radius:var(--ds-radius);background:var(--ds-surface)}
+html[data-theme] .business-faq summary{padding:14px 16px;color:var(--ds-text);font-weight:600;cursor:pointer}
+html[data-theme] .business-faq p{margin:0;padding:0 16px 14px;color:var(--ds-text-muted)}
+html[data-theme] .business-landing-final{padding:var(--ds-space-6) 0;text-align:center}
+@media (max-width:900px){html[data-theme] .business-benefits{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme] .business-steps,html[data-theme] .business-pricing{grid-template-columns:1fr}}
+@media (max-width:560px){html[data-theme] .business-benefits{grid-template-columns:1fr}html[data-theme] .business-cta .button{flex:1 1 100%}}
+html[data-theme] .business-signup-steps{display:flex;flex-wrap:wrap;gap:8px;margin:var(--ds-space-3) 0;padding:0;list-style:none}
+html[data-theme] .business-signup-steps li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--ds-line);border-radius:999px;background:var(--ds-surface-2);color:var(--ds-text);font-size:13px}
+html[data-theme] .business-signup-steps span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ds-accent-soft);color:var(--ds-accent-text);font-weight:700;font-size:12px}
+
+/* 13. Business setup wizard -------------------------------------------------- */
+html[data-theme] .setup-wizard{margin:var(--ds-space-4) 0;padding:var(--ds-space-5);border:1px solid var(--ds-accent-line);border-radius:var(--ds-radius-lg);background:var(--ds-surface);box-shadow:var(--ds-raise)}
+html[data-theme] .setup-wizard .setup-progress-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+html[data-theme] .setup-wizard h3{margin:2px 0 0;font:600 var(--ds-text-xl)/1.2 var(--ds-font-heading);color:var(--ds-text)}
+html[data-theme] .setup-count{color:var(--ds-text-muted);font-weight:600}
+html[data-theme] .setup-bar{height:8px;margin:12px 0 16px;border-radius:999px;background:var(--ds-sunken);overflow:hidden}
+html[data-theme] .setup-bar-fill{display:block;height:100%;width:0;border-radius:inherit;background:var(--ds-accent);transition:width .3s}
+.setup-bar-1{width:20%!important}.setup-bar-2{width:40%!important}.setup-bar-3{width:60%!important}.setup-bar-4{width:80%!important}.setup-bar-5{width:100%!important}
+html[data-theme] .setup-wizard .setup-steps{display:grid;grid-template-columns:1fr;gap:8px;margin:0;padding:0;list-style:none}
+html[data-theme] .setup-wizard .setup-steps li{padding:0;border:0;background:none}
+html[data-theme] .setup-steps li>button,html[data-theme] .setup-submit{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--ds-line);border-radius:var(--ds-radius);background:var(--ds-surface-2);color:var(--ds-text);text-align:left;font:inherit;cursor:pointer}
+html[data-theme] .setup-steps li>button:hover{border-color:var(--ds-accent-line)}
+html[data-theme] .setup-steps li.setup-current>button{border-color:var(--ds-accent);box-shadow:0 0 0 1px var(--ds-accent)}
+html[data-theme] .setup-steps li>button>span:last-child,html[data-theme] .setup-submit>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+html[data-theme] .setup-steps small{color:var(--ds-text-muted);font-size:13px}
+html[data-theme] .setup-step-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;border:2px solid var(--ds-line-strong);color:var(--ds-text-muted);font-weight:700}
+html[data-theme] .setup-done .setup-step-number{border-color:var(--ds-success);background:var(--ds-success);color:#fff}
+html[data-theme] .setup-submit{cursor:default;flex-wrap:wrap}
+html[data-theme] .setup-submit .button{width:auto}
+html[data-theme] .setup-continue{width:auto;margin-top:14px}
+html[data-theme] .service-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
+html[data-theme] .service-suggestions>span{color:var(--ds-text-muted);font-size:13px}
+html[data-theme] .service-suggestions .button{width:auto;min-height:34px;padding:6px 12px;font-size:13px}
+html[data-theme] .work-alone{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid var(--ds-accent-line);border-radius:var(--ds-radius);background:var(--ds-accent-soft)}
+html[data-theme] .work-alone p{margin:2px 0 0;color:var(--ds-text-muted);font-size:14px}
+html[data-theme] .work-alone .button{width:auto}

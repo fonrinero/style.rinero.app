@@ -220,14 +220,15 @@ export default function BusinessAccess({
     {verifiedEmail && <div className="account-alert success" role="status"><T text={existingAccount ? 'Email verified. Sign in to your existing account below.' : 'Email verified — complete your business details.'} /></div>}
     {error && <div className="account-alert error" role="alert"><T text={error} /></div>}
     {message && <div className="account-alert success" role="status"><T text={message} /></div>}
-    <div><span className="eyebrow"><T text={mode === 'register' ? 'NEW BUSINESS' : 'BUSINESS ACCESS'} /></span><h1><T text={mode === 'register' ? verifiedEmail ? 'Complete your business details.' : 'Create your owner account.' : 'Sign in to your shop.'} /></h1><p><T text={mode === 'register' ? verifiedEmail ? authMethod === 'password' ? 'Enter your details and choose a password to finish creating your account.' : 'Enter your details, then save your passkey to finish creating your account.' : 'Choose email and password or a passkey to protect your business account.' : 'Sign in with email and password or use your saved passkey.'} /></p></div>
-    <div className="account-fields"><button type="button" className="button button-outline" disabled={busy} aria-pressed={authMethod === 'password'} onClick={() => {
+    <div><span className="eyebrow"><T text={mode === 'register' ? 'NEW BUSINESS' : 'BUSINESS ACCESS'} /></span><h1><T text={mode === 'register' ? verifiedEmail ? 'Complete your business details.' : 'Create your owner account.' : 'Sign in to your shop.'} /></h1><p><T text={mode === 'register' ? verifiedEmail ? authMethod === 'password' ? 'Enter your details and choose a password to finish creating your account.' : 'Enter your details, then save your passkey to finish creating your account.' : 'Enter your email address. We will send you a link to confirm it is you. Listing your business is free.' : 'Sign in with email and password or use your saved passkey.'} /></p></div>
+    {mode === 'register' && !verifiedEmail && <ol className="business-signup-steps" aria-label="What happens next"><li><span aria-hidden="true">1</span><T>Verify your email</T></li><li><span aria-hidden="true">2</span><T>Add your business name</T></li><li><span aria-hidden="true">3</span><T>Set up your shop step by step</T></li></ol>}
+    {(mode === 'signin' || verifiedEmail) && <div className="account-fields"><button type="button" className="button button-outline" disabled={busy} aria-pressed={authMethod === 'password'} onClick={() => {
         setAuthMethod('password');
         setError('');
       }}><T>Email and password</T></button><button type="button" className="button button-outline" disabled={busy} aria-pressed={authMethod === 'passkey'} onClick={() => {
         setAuthMethod('passkey');
         setError('');
-      }}><T>Passkey</T></button></div>
+      }}><T>Passkey</T></button></div>}
     {mode === 'register' && verifiedEmail && <>
       <div className="account-fields"><label><T>First name</T><input name="firstName" autoComplete="given-name" required maxLength="80" value={form.firstName} onChange={update} /></label><label><T>Last name</T><input name="lastName" autoComplete="family-name" required maxLength="80" value={form.lastName} onChange={update} /></label></div>
       <label><T>Phone number</T><small><T>Include your country code, for example +353.</T></small><input name="phone" type="tel" autoComplete="tel" required maxLength="32" value={form.phone} onChange={update} /></label>
@@ -240,7 +241,7 @@ export default function BusinessAccess({
       setHumanToken(token);
       setHumanReady(ready);
     }} />}
-    <a className="account-switch" href="/account/recover">Forgot your password?</a><button className="button button-orange account-submit" disabled={busy}><T text={busy ? authMethod === 'passkey' ? 'Waiting for your device…' : 'Please wait…' : mode === 'register' && !verifiedEmail ? 'Send verification email' : authMethod === 'password' ? mode === 'register' ? 'Create owner account' : 'Sign in' : mode === 'register' ? 'Create owner account with passkey' : 'Continue with passkey'} /></button>
+    {mode === 'signin' && authMethod === 'password' && <a className="account-switch" href="/account/recover"><T>Forgot your password?</T></a>}<button className="button button-orange account-submit" disabled={busy}><T text={busy ? authMethod === 'passkey' ? 'Waiting for your device…' : 'Please wait…' : mode === 'register' && !verifiedEmail ? 'Send verification email' : authMethod === 'password' ? mode === 'register' ? 'Create owner account' : 'Sign in' : mode === 'register' ? 'Create owner account with passkey' : 'Continue with passkey'} /></button>
     {!existingAccount && <button type="button" className="account-switch" onClick={() => {
       setMode(mode === 'register' ? 'signin' : 'register');
       setError('');

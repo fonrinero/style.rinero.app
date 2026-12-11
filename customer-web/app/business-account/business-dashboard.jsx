@@ -102,6 +102,14 @@ function Rows({
 }) {
   return <div className="manage-list">{items.length ? items.map(item => <article key={item.id}><div><b>{item.name || item.title || item.display_name}</b><p>{describe?.(item)}</p></div>{onEdit && <button type="button" className="button button-outline" onClick={() => onEdit(item)}><T text={"Edit"} /></button>}</article>) : <p><T text={"No items yet. Add the first one below."} /></p>}</div>;
 }
+const SERVICE_IDEAS = {
+  Barbershop: [['Haircut', 30], ['Skin fade', 45], ['Beard trim', 15], ['Haircut and beard', 45], ['Kids haircut', 20]],
+  'Hair salon': [['Cut and blow-dry', 60], ['Blow-dry', 30], ['Colour', 90], ['Highlights', 120], ['Kids haircut', 30]],
+  'Nail salon': [['Manicure', 30], ['Gel manicure', 45], ['Pedicure', 45], ['Gel removal', 20]],
+  'Beauty salon': [['Eyebrow shape', 15], ['Eyelash tint', 20], ['Facial', 60], ['Waxing', 30]],
+  'Massage studio': [['Massage 30 minutes', 30], ['Massage 60 minutes', 60], ['Back and shoulders', 30]],
+  Other: [['Consultation', 15], ['Standard appointment', 30], ['Long appointment', 60]]
+};
 export default function BusinessDashboard({
   businesses,
   user
@@ -256,7 +264,9 @@ export default function BusinessDashboard({
     label: x.name
   }));
   const setupComplete = Object.values(checklist).every(Boolean);
-  const status = preferences.review?.decision === 'reject' ? 'Changes requested' : business.status === 'active' ? 'Approved' : business.status === 'suspended' ? 'Suspended' : setupComplete ? 'Awaiting administrator review' : 'Setup incomplete';
+  const submittedAt = preferences.review_request?.submitted_at;
+  const changesRequested = preferences.review?.decision === 'reject' && (!submittedAt || preferences.review.at > submittedAt);
+  const status = business.status === 'active' ? 'Approved' : business.status === 'suspended' ? 'Suspended' : changesRequested ? 'Changes requested' : submittedAt ? 'Submitted for review' : setupComplete ? 'Ready to submit' : 'Setup in progress';
   const saveEntity = (section, value) => {
     const copy = {...value, active: value.active === undefined ? true : Boolean(value.active)};
     if (section === 'services') {
@@ -273,8 +283,8 @@ export default function BusinessDashboard({
   const secondaryTabs=availableTabs.filter(t=>!primaryTabs.includes(t));
   if (!canEdit && !['Calendar','Loyalty'].includes(tab)) return <section className="account-panel"><h2>{business.name}</h2><p><T text={"Your staff account can view appointments, validate visits and redeem rewards."} /></p><button className="button button-orange" onClick={() => setTab('Calendar')}><T text={"Open calendar"} /></button><button className="button button-outline" onClick={()=>setTab('Loyalty')}><T text={"Validate visits and rewards"} /></button></section>;
   return <section className="business-workspace">
-  <div className="manage-heading"><div><span className="eyebrow"><T text={"BUSINESS WORKSPACE"} /></span><h2>{business.name}</h2>{business.status!=='active' && <p><T text={business.status === 'pending' ? (setupComplete ? 'Your setup is complete. The administrator will review your business before it appears publicly.' : 'Complete the missing steps below. Your business stays private until administrator approval.') : status}/></p>}{business.status==='active' && preferences.review?.reason && <p>{preferences.review.reason}</p>}</div>{businesses.length > 1 ? <label><T text={"Your business"} /><select value={id} onChange={e => { if (!(dirtyHours.current || document.querySelector('.business-workspace form[data-dirty="true"]')) || window.confirm('Discard unsaved changes?')) {dirtyHours.current=false;setId(e.target.value);} }}>{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <span className={`business-state business-state-${business.status}`}><T text={status}/></span>}</div>
-  {canEdit && (business.status!=='active'||!setupComplete) && <SetupProgress checklist={checklist} onOpen={selectTab} status={business.status} reason={preferences.review?.reason} decision={preferences.review?.decision}/>}
+  <div className="manage-heading"><div><span className="eyebrow"><T text={"BUSINESS WORKSPACE"} /></span><h2>{business.name}</h2>{business.status!=='active' && <p><T text={business.status === 'pending' ? 'Your shop stays private until it is approved.' : status}/></p>}{business.status==='active' && preferences.review?.reason && <p>{preferences.review.reason}</p>}</div>{businesses.length > 1 ? <label><T text={"Your business"} /><select value={id} onChange={e => { if (!(dirtyHours.current || document.querySelector('.business-workspace form[data-dirty="true"]')) || window.confirm('Discard unsaved changes?')) {dirtyHours.current=false;setId(e.target.value);} }}>{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <span className={`business-state business-state-${business.status}`}><T text={status}/></span>}</div>
+  {canEdit && (business.status!=='active'||!setupComplete) && <SetupProgress checklist={checklist} onOpen={selectTab} status={business.status} review={preferences.review} reviewRequest={preferences.review_request} busy={busy} tab={tab} onSubmit={()=>isOwner?action('submit-review',{}):setActionError('Only the owner can submit the business for review.')}/>}
   {canEdit && data.notifications.length>0 && tab!=='Overview' && <p className="account-alert" role="status"><T>You have account updates.</T> <button type="button" className="account-switch" onClick={()=>selectTab('Overview')}><T>View updates</T></button></p>}
   <nav className="manage-tabs" aria-label="Business management">{primaryTabs.map(t => <button type="button" key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => selectTab(t)}><ManageIcon name={t} /><span><T text={{
             Hours: 'Working hours',
@@ -314,7 +324,7 @@ export default function BusinessDashboard({
   {tab === 'Services' && <><Rows items={services} onEdit={x => setEditing({
             ...x,
             price_euros: Number(x.price_cents) / 100
-          })} describe={s => `${s.duration_minutes} minutes · ${money(s.price_cents)} · ${[s.allow_men ? 'Men' : '', s.allow_women ? 'Women' : '', s.children_allowed ? 'Kids' : ''].filter(Boolean).join(', ')}${s.active ? '' : ' · Inactive'}`} /><Editor retainCreated onContinue={business.status==='pending'?()=>selectTab('Team'):undefined} key={editing?.id || 'new-service'} title={editing ? 'Edit service' : 'Add service'} initial={editing || {
+          })} describe={s => `${s.duration_minutes} minutes · ${money(s.price_cents)} · ${[s.allow_men ? 'Men' : '', s.allow_women ? 'Women' : '', s.children_allowed ? 'Kids' : ''].filter(Boolean).join(', ')}${s.active ? '' : ' · Inactive'}`} />{!editing && <div className="service-suggestions"><span><T>Quick add:</T></span>{(SERVICE_IDEAS[business.category] || SERVICE_IDEAS.Other).map(([name, minutes]) => <button type="button" key={name} className="button button-outline small" onClick={() => setEditing({audience: 'all', duration_minutes: minutes, price_euros: '', active: true, children_allowed: false, allow_men: true, allow_women: true, name})}><T text={name}/> · {minutes} <T>min</T></button>)}</div>}<Editor retainCreated onContinue={business.status==='pending'?()=>selectTab('Team'):undefined} key={editing?.id || editing?.name || 'new-service'} title={editing ? 'Edit service' : 'Add service'} initial={editing || {
             audience: 'all',
             duration_minutes: 30,
             price_euros: '',
@@ -323,6 +333,7 @@ export default function BusinessDashboard({
             allow_men: true,
             allow_women: true
           }} fields={[["name", "Service name"], ["description", "Description", "textarea"], ["duration_minutes", "Duration (minutes)", "number"], ["price_euros", "Price (€)"], ["audiences", "Service audience", "audiences"], ["active", "Active", "checkbox"]]} onSave={v => saveEntity('services', v)} />{editing && <button className="account-switch" onClick={() => setEditing(null)}><T text={"Add a different service"} /></button>}</>}
+  {tab === 'Team' && team.length === 0 && services.some(s => s.active) && <div className="work-alone"><div><b><T>Do you work alone?</T></b><p><T>We will add you as the professional and assign all your services.</T></p></div><button type="button" className="button button-orange" disabled={busy} onClick={() => action('team', {name: user?.display_name || business.name, service_ids: services.filter(s => s.active).map(s => s.id), active: true})}><T>I work alone</T></button></div>}
   {tab === 'Team' && <><Rows items={team} onEdit={p => setEditing({
             ...p,
             service_ids: data.assignments.filter(a => a.professional_id === p.id).map(a => a.service_id)

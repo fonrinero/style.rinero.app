@@ -36,7 +36,8 @@ module.exports = function ({
   getOpenSlots,
   rateLimitSubject,
   publicUrl,
-  sendInvitation
+  sendInvitation,
+  sendBusinessEmail
 }) {
   const tx = async run => {
     const c = await pool.getConnection();
@@ -122,7 +123,7 @@ module.exports = function ({
     if (path.startsWith('/api/v1/admin/')) {
       if (user.role !== 'admin') fail(403, 'Administrator access is required.');
       if (path === '/api/v1/admin/businesses' && req.method === 'GET') {
-        const businesses = await query('SELECT b.*,u.email owner_email,u.display_name owner_name FROM businesses b JOIN users u ON u.id=b.owner_user_id ORDER BY b.created_at DESC LIMIT 300');
+        const businesses = await query("SELECT b.*,u.email owner_email,u.display_name owner_name,JSON_UNQUOTE(JSON_EXTRACT(s.settings,'$.review_request.submitted_at')) review_submitted_at FROM businesses b JOIN users u ON u.id=b.owner_user_id LEFT JOIN business_settings s ON s.business_id=b.id ORDER BY b.created_at DESC LIMIT 300");
         return send(res, 200, {
           businesses
         });
@@ -167,10 +168,22 @@ module.exports = function ({
           });
           await notify(c, shops[0].owner_user_id, 'Business application updated', `Your business is ${input.decision === 'approve' ? 'approved' : input.decision === 'reject' ? 'not approved' : 'suspended'}.${reason ? ' ' + reason : ''}`);
           return {
-            status
+            status,
+            owner: shops[0].owner_user_id,
+            name: shops[0].name
           };
         });
-        return send(res, 200, result);
+        if (input.decision === 'approve' && sendBusinessEmail) {
+          try {
+            const owners = await query('SELECT email FROM users WHERE id=?', [result.owner]);
+            if (owners.length) await sendBusinessEmail(owners[0].email, `${result.name} is approved on Style by Rinero`, `Good news: ${result.name} is approved and now appears in search. Customers can book with you.\n\nOpen your workspace: ${publicUrl.origin}/business-account`);
+          } catch (e) {
+            console.error('Approval email failed', e?.message);
+          }
+        }
+        return send(res, 200, {
+          status: result.status
+        });
       }
       fail(404, 'Not found.');
     }
@@ -246,6 +259,21 @@ module.exports = function ({
       });
       res.end(svg);
       return;
+    }
+    if (section === 'submit-review' && req.method === 'POST') {
+      if (shop.access_role !== 'owner') fail(403, 'Only the owner can submit the business for review.');
+      if (shop.status !== 'pending') fail(409, 'This business is not waiting for review.');
+      const checklist = await ready(business);
+      if (!Object.values(checklist).every(Boolean)) fail(409, 'Finish every setup step before submitting for review.');
+      const current = await settings(business);
+      current.review_request = {
+        submitted_at: new Date().toISOString()
+      };
+      await tx(async c => {
+        await c.execute('INSERT INTO business_settings(business_id,settings) VALUES(?,?) ON DUPLICATE KEY UPDATE settings=VALUES(settings)', [business, JSON.stringify(current)]);
+        await audit(c, business, user.id, 'business.review_requested', {});
+      });
+      return send(res, 200, current.review_request);
     }
     if (section === 'overview' && req.method === 'GET') {
       const [locations, services, team, schedules, exceptions, resources, preferences, checklist, notifications] = await Promise.all([query('SELECT * FROM locations WHERE business_id=? ORDER BY name', [business]), query('SELECT * FROM services WHERE business_id=? ORDER BY name', [business]), query('SELECT p.*,u.email FROM professionals p LEFT JOIN users u ON u.id=p.user_id WHERE p.business_id=? ORDER BY p.name', [business]), query('SELECT a.* FROM availability_rules a JOIN professionals p ON p.id=a.professional_id WHERE p.business_id=? ORDER BY weekday,start_time', [business]), query('SELECT a.* FROM schedule_exceptions a JOIN professionals p ON p.id=a.professional_id WHERE p.business_id=? ORDER BY starts_at DESC LIMIT 100', [business]), query('SELECT * FROM business_resources WHERE business_id=? ORDER BY name', [business]), settings(business), ready(business), query('SELECT id,title,message,created_at FROM business_notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 10', [user.id])]);

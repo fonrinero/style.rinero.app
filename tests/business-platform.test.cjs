@@ -1,11 +1,11 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const {randomUUID}=require('node:crypto');const make=require('../server/business-platform.cjs');
 const business='11111111-1111-4111-8111-111111111111',customer='22222222-2222-4222-8222-222222222222';
-function fixture({role='business_owner',access='owner',member=true,rows=()=>[],state='active',slots=[]}={}){
+function fixture({role='business_owner',access='owner',member=true,rows=()=>[],state='active',slots=[],mail}={}){
  const writes=[],sqls=[];let committed=0,rolledBack=0;
  const execute=async(sql,args=[])=>{assert.equal((sql.match(/\?/g)||[]).length,args.length,'SQL parameter count');sqls.push(sql);if(!sql.startsWith('SELECT'))writes.push({sql,args});return [await rows(sql,args)]};
  const query=async(sql,args=[])=>{sqls.push(sql);if(!sql.startsWith('SELECT'))writes.push({sql,args});if(sql.includes('FROM businesses b JOIN business_memberships'))return member?[{id:business,access_role:access,status:state,name:'Test Shop',accepts_children:1,minimum_child_age:0}]:[];return rows(sql,args)};
  const c={execute,beginTransaction:async()=>{},commit:async()=>committed++,rollback:async()=>rolledBack++,release:()=>{}};
- const handler=make({query,pool:{getConnection:async()=>c},send:(res,status,data)=>{res.status=status;res.data=data},requireUser:async()=>({id:customer,role}),assertSameOrigin:()=>{},bodyJson:async req=>req.body,uuid:randomUUID,validUuid:v=>typeof v==='string'&&v.length===36,getOpenSlots:async()=>({slots}),rateLimitSubject:()=>true,publicUrl:new URL('https://style.rinero.app'),sendInvitation:async()=>{}});
+ const handler=make({query,pool:{getConnection:async()=>c},send:(res,status,data)=>{res.status=status;res.data=data},requireUser:async()=>({id:customer,role}),assertSameOrigin:()=>{},bodyJson:async req=>req.body,uuid:randomUUID,validUuid:v=>typeof v==='string'&&v.length===36,getOpenSlots:async()=>({slots}),rateLimitSubject:()=>true,publicUrl:new URL('https://style.rinero.app'),sendInvitation:async()=>{},sendBusinessEmail:mail});
  return {writes,sqls,run:async(path,method='GET',body={})=>{const res={};await handler({method,body},res,new URL('https://style.rinero.app/api/v1/'+path));return res},commits:()=>committed,rollbacks:()=>rolledBack};
 }
 test('non-members cannot read another business or write its profile',async()=>{const f=fixture({member:false});for(const method of ['GET','PUT'])assert.equal((await f.run(`manage/businesses/${business}/profile`,method,{name:'Other shop'})).status,403);assert.equal(f.writes.length,0)});
@@ -77,4 +77,18 @@ test('assignments without a matching working schedule cannot enable approval',as
   if(sql.includes('FROM availability_rules')&&!sql.includes('professional_services'))return[{id:'other-staff-hours'}];
   return [];
  }});const res=await f.run(`admin/businesses/${business}/details`);assert.equal(res.data.checklist.assignments,true);assert.equal(res.data.checklist.schedule,true);assert.equal(res.data.checklist.bookable,false);
+});
+const complete=sql=>sql.startsWith('SELECT * FROM businesses WHERE id=?')?[{id:business,status:'pending',owner_user_id:customer,name:'Test Shop'}]:sql.startsWith('SELECT settings')?[]:sql.startsWith('SELECT email FROM users')?[{email:'owner@example.test'}]:[{id:'configured'}];
+test('only an owner with a finished setup can submit for review',async()=>{
+ const empty=fixture({state:'pending'});assert.equal((await empty.run(`manage/businesses/${business}/submit-review`,'POST')).status,409);assert.equal(empty.writes.length,0);
+ const manager=fixture({state:'pending',access:'manager',rows:complete});assert.equal((await manager.run(`manage/businesses/${business}/submit-review`,'POST')).status,403);
+ const live=fixture({state:'active',rows:complete});assert.equal((await live.run(`manage/businesses/${business}/submit-review`,'POST')).status,409);
+ const f=fixture({state:'pending',rows:complete});const res=await f.run(`manage/businesses/${business}/submit-review`,'POST');assert.equal(res.status,200);assert.ok(res.data.submitted_at);
+ const saved=f.writes.find(w=>w.sql.startsWith('INSERT INTO business_settings'));assert.ok(JSON.parse(saved.args[1]).review_request.submitted_at);
+});
+test('approval emails the owner, and a failed email does not undo the approval',async()=>{
+ const sent=[];const f=fixture({role:'admin',rows:complete,mail:async(to,subject)=>sent.push({to,subject})});
+ assert.equal((await f.run(`admin/businesses/${business}/review`,'POST',{decision:'approve'})).status,200);assert.equal(sent.length,1);assert.equal(sent[0].to,'owner@example.test');
+ const broken=fixture({role:'admin',rows:complete,mail:async()=>{throw new Error('smtp down')}});const res=await broken.run(`admin/businesses/${business}/review`,'POST',{decision:'approve'});assert.equal(res.status,200);assert.equal(res.data.status,'active');
+ const rejected=[];await fixture({role:'admin',rows:complete,mail:async()=>rejected.push(1)}).run(`admin/businesses/${business}/review`,'POST',{decision:'reject',reason:'Add photos please'});assert.equal(rejected.length,0);
 });
